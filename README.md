@@ -18,10 +18,10 @@ La vista móvil del PC simula un ancho de 430 px. La app también se adapta a pa
 
 ## Qué puedes probar
 
-- **Hoy:** una única cuadrícula con los iconos de los hábitos programados para hoy, sin separar por categorías. Cada icono conserva el tono de su categoría. Tocar un cuadrado marca o desmarca el hábito y actualiza la rueda de progreso inferior.
-- **Hábitos:** cuadrículas de iconos agrupadas por categoría, sin rueda de progreso; tocar un cuadrado abre su edición. El botón **+** permite añadir hábitos. La categoría se elige con un desplegable; **+ Nueva categoría** permite escribir un nombre sin perder el resto del formulario. Entre los símbolos está **Pincel**, para arte.
+- **Hoy:** una única cuadrícula con los iconos de los hábitos programados para hoy, sin separar por categorías. Cada icono conserva el tono de su categoría. Tocar un hábito de marcar lo completa o desmarca; en los demás abre su registro diario. La rueda de progreso refleja los objetivos completados.
+- **Hábitos:** cuadrículas de iconos agrupadas por categoría, sin rueda de progreso; tocar un cuadrado abre su historial. El lápiz permite editarlo. El botón **+** añade hábitos con una categoría existente o **+ Nueva categoría**. Entre los símbolos están **Pincel**, **Belleza** (pintalabios) y **Paleta de arte**.
 - **Categorías:** desde **Opciones → Categorías** se pueden renombrar categorías o crear una nueva, incluso antes de añadir hábitos. Las categorías vacías también están disponibles en el formulario. Los nombres duplicados se rechazan.
-- **Vista mensual:** muestra el nombre del mes en la cabecera y la pestaña. La tabla tiene los días en filas y los iconos de los hábitos en columnas. Los nombres se conservan como etiquetas accesibles y se muestran al posar el cursor sobre un icono. Cada casillero mide 30 px y usa el mismo marrón, con una zona táctil de al menos 44 × 44 px. Tocar un casillero lo marca o desmarca directamente. Los encabezados y los números de día permanecen visibles al desplazar la tabla. Admite desplazamiento horizontal cuando hay muchos hábitos y cambio de mes. Los días futuros y los días sin hábito programado no se pueden marcar.
+- **Mes:** la pestaña y la cabecera se llaman Mes; el mes y año aparecen entre las flechas. La tabla ajusta las filas a la altura disponible para mostrar todos los días sin desplazamiento vertical. Los hábitos aparecen como iconos en columnas, con etiquetas accesibles. Mantiene el mismo marrón para todas las casillas y desplazamiento horizontal cuando hay muchos hábitos. Tocar un icono abre su historial; tocar una casilla marca el hábito simple o abre el registro de esa fecha. Las cantidades pendientes tienen un fondo suave y las completadas se rellenan. Los días futuros y sin hábito programado están deshabilitados.
 - **Menú superior:** exportar el cuaderno a JSON o importar una copia validada con confirmación antes de reemplazar los datos.
 
 ## Ejercicio
@@ -37,13 +37,24 @@ En Salud se incluye **Ejercicio**, con un icono de pesas. Al tocarlo en **Hoy** 
 | Espalda torso | ET |
 | Espalda básico | EB |
 
-Las iniciales aparecen junto al icono y dentro de la casilla mensual. Se guarda un tipo por día y hábito; cambiarlo no suma otra finalización. **Desmarcar** elimina tanto la finalización como el tipo de ese día. La configuración de un hábito permite activar o desactivar el registro de tipos de ejercicio.
+Las iniciales aparecen junto al icono y dentro de la casilla mensual. Se guarda un tipo por día y hábito; cambiarlo no suma otra finalización. **Desmarcar** elimina tanto la finalización como el tipo de ese día. El tipo de registro **Tipo de ejercicio** se elige al crear el hábito.
 
-Los datos pasan al formato 2, que añade `exerciseLogs`. Se siguen admitiendo copias del formato 1. Al actualizar, el hábito de ejemplo **Mover el cuerpo** se convierte en **Ejercicio** conservando su identificador, días y registros. Si no está, se utiliza un hábito ya llamado Ejercicio en Salud o se añade uno nuevo. No se asigna un tipo inventado a los registros anteriores: se puede abrir cada día para seleccionarlo. La conversión se hace una vez y no vuelve a crear un hábito de ejercicio eliminado por la usuaria.
+Los datos usan el formato 3, con registros de ejercicio, cantidades y textos diarios. Se siguen admitiendo copias de los formatos 1 y 2, conservando hábitos y progreso. La migración del formato 1 convierte el ejemplo **Mover el cuerpo** en **Ejercicio**, conservando su identificador y registros; no inventa subtipos para las marcas anteriores.
+
+## Cantidades, entregas e historial
+
+Al crear un hábito, **Tipo de registro** permite elegir:
+
+- **Marcar como hecho:** completado o pendiente.
+- **Cantidad y objetivo:** cantidad diaria con decimales (coma o punto), unidad y objetivo de **Al menos** o **Como máximo**. El límite se incluye: con objetivo de al menos 4 horas, 4 y 4,5 completan el hábito; 3,5 queda pendiente. Un cero guardado se distingue de un día sin registro.
+- **Texto y completar:** una entrega distinta para cada día, que puede guardarse pendiente y marcarse después como completada.
+- **Tipo de ejercicio:** uno de los seis tipos con iniciales.
+
+En **Hábitos**, tocar un icono abre **Historial**. En cantidades muestra un gráfico diario con la línea del objetivo y los valores guardados; en entregas muestra fecha, texto y estado. Se puede cambiar de mes y tocar una fecha para editar su registro. **Registrar** permite elegir otro día programado. El lápiz edita la configuración. Para conservar el significado del historial, no se puede cambiar el tipo de registro de un hábito que ya tenga datos; se puede crear otro hábito.
 
 Se incluyen seis hábitos de ejemplo editables, con casilleros vacíos desde el primer día del mes actual y sin progreso inventado. Los nuevos hábitos permiten rellenar el mes completo, respetando los días de la semana elegidos y sin permitir marcas futuras. **Fecha de inicio**, en el formulario de cada hábito, permite empezar antes o después del día 1. Al crear un hábito desde un mes anterior del calendario, se propone el primer día de ese mes.
 
-Los hábitos existentes sin una fecha de inicio explícita permiten rellenar desde el primer día de su mes de creación. Así se corrige el bloqueo de los hábitos añadidos en categorías nuevas. La fecha real de creación y los registros guardados se conservan. Se marca cada hábito una vez al día; el objetivo es descriptivo.
+Los hábitos existentes sin una fecha de inicio explícita permiten rellenar desde el primer día de su mes de creación. Así se corrige el bloqueo de los hábitos añadidos en categorías nuevas. La fecha real de creación y los registros guardados se conservan.
 
 ## Datos y funcionamiento sin conexión
 
@@ -75,4 +86,4 @@ Al actualizar archivos publicados, cambia la versión de `CACHE` en `sw.js` para
 node --test
 ```
 
-Prueba fechas y cambios de mes/año, tabla mensual, recurrencia, rachas, progreso, validación de categorías e importación de datos de ambas paletas. El proyecto utiliza HTML, CSS y módulos de JavaScript nativos.
+Prueba fechas y cambios de mes/año, tabla mensual, recurrencia, rachas, progreso, categorías, migración e importación, cantidades con objetivos inclusivos, cero explícito, entregas pendientes e independencia de los registros diarios. El proyecto utiliza HTML, CSS y módulos de JavaScript nativos.

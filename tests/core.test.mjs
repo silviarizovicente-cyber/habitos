@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORS, ICONS, EXERCISE_TYPES, dateKey, parseDate, shiftDay, habitStart, scheduled, progress, streak, monthCells, monthRows, createCategory, createInitialState, validateState, exerciseType, recordExercise, removeCompletion } from '../core.mjs';
+import { COLORS, ICONS, EXERCISE_TYPES, dateKey, parseDate, shiftDay, habitStart, scheduled, isDone, progress, streak, monthCells, monthRows, createCategory, createInitialState, validateState, exerciseType, recordExercise, recordNumber, recordText, numberValue, textValue, parseQuantity, assertKindChange, habitHistory, removeCompletion } from '../core.mjs';
 
 test('las fechas conservan el día local y cruzan meses y años', () => {
   assert.equal(shiftDay('2026-12-31', 1), '2027-01-01');
@@ -147,7 +147,7 @@ test('la versión anterior se actualiza una sola vez conservando registros sin i
   delete previous.habits[1].kind;
   previous.entries['2026-11-30'] = ['agua', 'mover'];
   const migrated = validateState(previous, '2026-11-30');
-  assert.equal(migrated.version, 2);
+  assert.equal(migrated.version, 3);
   assert.equal(migrated.habits.length, 6);
   assert.equal(migrated.habits[1].id, 'mover');
   assert.equal(migrated.habits[1].name, 'Ejercicio');
@@ -209,4 +209,100 @@ test('la fecha de inicio elegida se conserva y permite registrar meses anteriore
   const invalid = structuredClone(restored);
   invalid.habits[1].start = '2026-02-30';
   assert.throws(() => validateState(invalid));
+});
+
+function numericNotebook(comparison = 'at-least', target = 4) {
+  const state = createInitialState('2026-11-01');
+  state.habits.push({ id: 'horas', name: 'Horas trabajadas', note: '', group: 'mente', color: COLORS[0], icon: 'book', days: [0,1,2,3,4,5,6], created: '2026-11-01', start: '2026-11-01', kind: 'number', target, comparison, unit: 'horas' });
+  return state;
+}
+test('las cantidades aceptan decimales en español, cero y rechazan valores inválidos', () => {
+  assert.equal(parseQuantity('4,5'), 4.5);
+  assert.equal(parseQuantity('.25'), .25);
+  assert.equal(parseQuantity('0'), 0);
+  for (const invalid of ['', ' ', '-2', '4,5,6', 'Infinity', NaN, Infinity, null]) assert.throws(() => parseQuantity(invalid));
+});
+test('el objetivo mínimo se completa por cantidad, conserva el valor y no duplica finalizaciones', () => {
+  const state = numericNotebook();
+  recordNumber(state, 'horas', '2026-11-28', '3,5', '2026-11-30');
+  assert.equal(numberValue(state,'horas','2026-11-28'), 3.5);
+  assert.equal(isDone(state,'horas','2026-11-28'), false);
+  recordNumber(state,'horas','2026-11-28','4','2026-11-30');
+  recordNumber(state,'horas','2026-11-28','4,5','2026-11-30');
+  assert.equal(isDone(state,'horas','2026-11-28'), true);
+  assert.deepEqual(state.entries['2026-11-28'], ['horas']);
+  assert.deepEqual(progress(state,'2026-11-28'), { done:1,total:7 });
+  recordNumber(state,'horas','2026-11-28','2','2026-11-30');
+  assert.equal(isDone(state,'horas','2026-11-28'), false);
+  assert.equal(numberValue(state,'horas','2026-11-28'), 2);
+});
+test('el máximo es inclusivo y un cero registrado se distingue de un día sin registro', () => {
+  const state = numericNotebook('at-most', 0);
+  assert.equal(isDone(state,'horas','2026-11-28'), false);
+  recordNumber(state,'horas','2026-11-28',0,'2026-11-30');
+  assert.equal(isDone(state,'horas','2026-11-28'), true);
+  const rows = habitHistory(state,'horas',2026,10,'2026-11-30');
+  assert.equal(rows.find(r => r.date === '2026-11-28').value,0);
+  assert.equal(rows.find(r => r.date === '2026-11-27').recorded,false);
+  recordNumber(state,'horas','2026-11-28',1,'2026-11-30');
+  assert.equal(isDone(state,'horas','2026-11-28'), false);
+});
+test('las entregas pendientes y completadas conservan un texto independiente por día', () => {
+  const state = numericNotebook();
+  state.habits.push({ ...state.habits.at(-1), id:'entrega', name:'Entrega diaria', kind:'text', icon:'art' });
+  recordText(state,'entrega','2026-11-28','  Entregar el boceto  ',false,'2026-11-30');
+  recordText(state,'entrega','2026-11-29','Enviar el presupuesto',true,'2026-11-30');
+  assert.equal(isDone(state,'entrega','2026-11-28'), false);
+  assert.equal(isDone(state,'entrega','2026-11-29'), true);
+  recordText(state,'entrega','2026-11-28','Entregar el boceto',true,'2026-11-30');
+  assert.equal(textValue(state,'entrega','2026-11-29').text,'Enviar el presupuesto');
+  recordText(state,'entrega','2026-11-28','Entregar el boceto',false,'2026-11-30');
+  const rows = habitHistory(state,'entrega',2026,10,'2026-11-30').filter(row=>row.recorded);
+  assert.deepEqual(rows.map(row=>({date:row.date,text:row.text,done:row.done})),[
+    {date:'2026-11-28',text:'Entregar el boceto',done:false},
+    {date:'2026-11-29',text:'Enviar el presupuesto',done:true}
+  ]);
+});
+test('el formato nuevo guarda e importa cantidades y textos sin perder las marcas antiguas', () => {
+  const state = numericNotebook();
+  state.habits.push({ ...state.habits.at(-1),id:'entrega',name:'Entrega',kind:'text',icon:'beauty' });
+  state.entries['2026-11-01'] = ['agua'];
+  recordNumber(state,'horas','2026-11-28','3,25','2026-11-30');
+  recordText(state,'entrega','2026-11-29','Preparar la entrega',false,'2026-11-30');
+  const restored = validateState(JSON.parse(JSON.stringify(state)));
+  assert.equal(numberValue(restored,'horas','2026-11-28'),3.25);
+  assert.deepEqual(textValue(restored,'entrega','2026-11-29'), {text:'Preparar la entrega',done:false});
+  assert.deepEqual(restored.entries['2026-11-01'], ['agua']);
+  const old = createInitialState('2026-11-01'); old.version=2; delete old.numberLogs; delete old.textLogs;
+  old.entries['2026-11-29'] = ['leer'];
+  const migrated = validateState(old);
+  assert.equal(migrated.version,3);
+  assert.deepEqual(migrated.entries['2026-11-29'],['leer']);
+  assert.deepEqual(migrated.numberLogs,{});
+  assert.deepEqual(migrated.textLogs,{});
+});
+test('borrar cantidades o entregas limpia solo el registro elegido y bloquea cambios de tipo con historial', () => {
+  const state = numericNotebook();
+  recordNumber(state,'horas','2026-11-28',0,'2026-11-30');
+  recordNumber(state,'horas','2026-11-29',6,'2026-11-30');
+  assert.throws(()=>assertKindChange(state,state.habits.at(-1),'text'), /registros/);
+  removeCompletion(state,'horas','2026-11-28');
+  assert.equal(numberValue(state,'horas','2026-11-28'),undefined);
+  assert.equal(numberValue(state,'horas','2026-11-29'),6);
+  assert.equal(isDone(state,'horas','2026-11-29'),true);
+  const before = structuredClone(state);
+  assert.throws(()=>recordNumber(state,'horas','2026-12-01',4,'2026-11-30'));
+  assert.throws(()=>recordNumber(state,'horas','2026-11-29','-1','2026-11-30'));
+  assert.deepEqual(state,before);
+});
+test('los archivos con cantidades, objetivos o entregas corruptos se rechazan', () => {
+  const state = numericNotebook();
+  const badGoal = structuredClone(state); badGoal.habits.at(-1).target = -1;
+  assert.throws(()=>validateState(badGoal));
+  const badValue = structuredClone(state); badValue.numberLogs['2026-11-28'] = {horas:'3,5'};
+  assert.throws(()=>validateState(badValue));
+  const wrongHabit = structuredClone(state); wrongHabit.numberLogs['2026-11-28'] = {agua:3};
+  assert.throws(()=>validateState(wrongHabit));
+  const badText = structuredClone(state); badText.habits.push({...state.habits.at(-1),id:'texto',kind:'text'}); badText.textLogs['2026-11-28']={texto:{text:'',done:true}};
+  assert.throws(()=>validateState(badText));
 });

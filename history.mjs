@@ -1,0 +1,31 @@
+import { dateKey, parseDate, monthRows, habitHistory } from './core.mjs';
+
+const esc = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+const number = value => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 }).format(value);
+const date = key => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(parseDate(key));
+const monthName = month => new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(month);
+const arrow = direction => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${direction === 'left' ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6'}"/></svg>`;
+
+function numberChart(habit, rows, month) {
+  const dates = monthRows(month.getFullYear(), month.getMonth());
+  const values = rows.filter(row => typeof row.value === 'number');
+  const max = Math.max(1, habit.target, ...values.map(row => row.value));
+  const left = 32, top = 14, width = 306, height = 126, base = top + height;
+  const step = width / dates.length;
+  const goalY = base - habit.target / max * height;
+  const ticks = [...new Set([1, 5, 10, 15, 20, 25, dates.length])];
+  return `<figure class="number-chart"><figcaption>${habit.comparison === 'at-most' ? 'Como máximo' : 'Al menos'} ${number(habit.target)} ${esc(habit.unit)}</figcaption><svg viewBox="0 0 350 170" role="img" aria-label="${esc(habit.name)}: cantidades por día en ${esc(monthName(month))}"><desc>Cada barra representa una cantidad registrada. La línea discontinua indica el objetivo. Los días sin registro no tienen barra.</desc><path class="chart-baseline" d="M${left} ${top}V${base}H${left + width}"/><text class="chart-axis" x="25" y="${base + 3}" text-anchor="end">0</text><text class="chart-axis" x="25" y="${top + 3}" text-anchor="end">${esc(new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 }).format(max))}</text><path class="chart-goal" d="M${left} ${goalY}H${left + width}"/>${values.map(row => {
+    const index = dates.indexOf(row.date);
+    const barHeight = Math.max(2, row.value / max * height);
+    return `<rect class="chart-bar ${row.done ? 'achieved' : ''}" x="${left + index * step + step * .2}" y="${base - barHeight}" width="${step * .6}" height="${barHeight}" rx="1"><title>${esc(date(row.date))}: ${number(row.value)} ${esc(habit.unit)}. ${row.done ? 'Objetivo alcanzado' : 'Objetivo pendiente'}</title></rect>`;
+  }).join('')}${ticks.map(day => `<text class="chart-axis" x="${left + (day - .5) * step}" y="${base + 19}" text-anchor="middle">${day}</text>`).join('')}</svg></figure>`;
+}
+
+export function renderHabitHistory(state, habit, month, today = dateKey()) {
+  const rows = habitHistory(state, habit.id, month.getFullYear(), month.getMonth(), today);
+  const recorded = habit.kind ? rows.filter(row => row.recorded) : rows;
+  const isNumber = habit.kind === 'number';
+  const isText = habit.kind === 'text';
+  const isExercise = habit.kind === 'exercise';
+  return `<section class="habit-history"><div class="history-month"><button type="button" class="icon-button" data-action="history-month" data-delta="-1" aria-label="Mes anterior del historial">${arrow('left')}</button><h3>${esc(monthName(month))}</h3><button type="button" class="icon-button" data-action="history-month" data-delta="1" aria-label="Mes siguiente del historial">${arrow('right')}</button></div>${isNumber ? numberChart(habit, rows, month) : ''}${recorded.length ? `<table class="history-table"><thead><tr><th scope="col">Día</th>${isNumber || isText || isExercise ? `<th scope="col">${isNumber ? esc(habit.unit) : isText ? 'Entrega' : 'Ejercicio'}</th>` : ''}<th scope="col">Estado</th></tr></thead><tbody>${recorded.map(row => `<tr><td><button type="button" class="history-date" data-action="detail-date" data-id="${esc(habit.id)}" data-date="${row.date}" aria-label="Abrir registro del ${esc(date(row.date))}">${esc(date(row.date))}</button></td>${isNumber || isText || isExercise ? `<td class="history-value">${isNumber ? (typeof row.value === 'number' ? number(row.value) : '—') : esc(isText ? row.text || '—' : row.exercise || '—')}</td>` : ''}<td><span class="history-status ${row.done ? 'done' : ''}">${row.done ? 'Hecho' : 'Pendiente'}</span></td></tr>`).join('')}</tbody></table>` : '<p class="empty-state">Sin registros este mes.</p>'}</section>`;
+}

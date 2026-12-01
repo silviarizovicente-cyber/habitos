@@ -205,3 +205,82 @@ legend { font-size: 14px; margin-bottom: 11px; }
   .month-today { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+/* Daily amounts, deliveries and individual records. */
+.field textarea { display: block; width: 100%; min-height: 100px; resize: vertical; margin-top: 8px; padding: 12px; border: 1px solid #d5c6b5; border-radius: 2px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.65; }
+.field textarea:focus { outline: 1px solid var(--accent); outline-offset: 1px; }
+#number-config { padding: 16px 14px 0; border: 1px solid var(--line); margin: -4px 0 20px; background: #f5efe5; }
+.detail-header { padding-bottom: 22px; }
+.detail-header h2 { padding-right: 65px; overflow-wrap: anywhere; }
+.detail-edit { position: absolute; right: 56px; top: 15px; }
+.detail-edit .icon { width: 17px; height: 17px; }
+.detail-tabs { display: flex; padding: 0 27px; border-bottom: 1px solid var(--line); gap: 24px; }
+.detail-tabs button { font-size: 14px; color: var(--muted); min-height: 44px; padding: 9px 0 12px; border-bottom: 2px solid transparent; }
+.detail-tabs button[aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.detail-content { padding: 22px 27px 0; }
+.detail-date-field { margin-bottom: 23px; }
+.detail-content .dialog-footer { margin: 8px -27px 0; }
+.record-goal { font-size: 14px; line-height: 1.7; color: var(--muted); margin: 0 0 18px; }
+.record-state { font-size: 14px; line-height: 1.6; color: var(--muted); margin: -8px 0 20px; }
+.record-state.done { color: var(--accent); }
+.done-setting { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 16px; font-size: 16px; cursor: pointer; }
+.done-setting input { width: 19px; height: 19px; accent-color: var(--accent); }
+.habit-history { padding-bottom: 25px; }
+.history-month { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: -7px -9px 16px; }
+.history-month h3 { font-family: var(--serif); font-size: 19px; font-weight: 400; }
+.history-month .icon { width: 16px; height: 16px; }
+.number-chart { margin: 0 0 18px; }
+.number-chart figcaption { font-size: 13px; color: var(--muted); line-height: 1.7; margin: 0 0 14px; }
+.number-chart figcaption::before { content: ''; display: inline-block; vertical-align: middle; width: 18px; border-bottom: 1px dashed var(--accent); margin-right: 7px; }
+.number-chart svg { width: 100%; height: auto; overflow: visible; }
+.chart-baseline { stroke: var(--line); fill: none; stroke-width: 1; }
+.chart-goal { stroke: var(--accent); stroke-dasharray: 4 4; fill: none; stroke-width: 1; }
+.chart-axis { fill: var(--muted); font: 10px var(--sans); }
+.chart-bar { fill: #c5b4a1; }
+.chart-bar.achieved { fill: var(--accent); }
+.history-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.history-table th { font-size: 12px; color: var(--muted); text-align: left; font-weight: 400; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.history-table td { vertical-align: top; border-bottom: 1px solid var(--line); padding: 12px 0; line-height: 1.7; }
+.history-table td:first-child { width: 73px; white-space: nowrap; }
+.history-date { font-size: 13px; min-height: 32px; text-align: left; padding: 1px 5px 1px 0; }
+.history-value { padding-right: 12px !important; overflow-wrap: anywhere; }
+.history-status { font-size: 12px; color: var(--muted); }
+.history-status.done { color: var(--accent); }
+/* Fit the entire month into the available height; only horizontal scrolling. */
+.calendar-view .notebook { height: 100dvh; min-height: 0; display: flex; flex-direction: column; }
+.calendar-view .topbar { flex: 0 0 98px; }
+.calendar-view main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 14px; }
+.calendar-view .calendar-toolbar { flex: 0 0 44px; margin-bottom: 10px; }
+.calendar-view .calendar-toolbar h2 { font-size: 21px; white-space: nowrap; }
+.calendar-view .matrix-scroll { flex: 1; min-height: 0; height: auto; max-height: none; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+.calendar-view .habit-matrix { min-width: calc(28px + var(--habit-count) * 32px); }
+.calendar-view .day-column { width: 28px; }
+.calendar-view .habit-matrix thead th { height: 34px; }
+.column-detail { width: 100%; min-width: 32px; height: 33px; display: grid; place-items: center; color: var(--accent); }
+.column-detail .icon { width: 20px; height: 20px; }
+.calendar-view .day-heading { font-size: 10px; }
+.calendar-view .day-number { font-size: 11px; line-height: 1; }
+.calendar-view .matrix-toggle { min-width: 32px; height: var(--row-size, 16px); min-height: 0; padding: 0; }
+.calendar-view .matrix-square { width: clamp(6px, calc(var(--row-size, 16px) - 5px), 14px); height: clamp(6px, calc(var(--row-size, 16px) - 5px), 14px); border-radius: 2px; font-size: clamp(4px, calc(var(--row-size, 16px) - 9px), 7px); line-height: 1; font-weight: 600; }
+.calendar-view .matrix-toggle.has-value:not(.checked) .matrix-square { background: var(--wash); }
+.calendar-view .matrix-toggle.unscheduled .matrix-square { width: 3px; height: 1px; }
+.mobile-preview .app-shell.calendar-view .notebook { height: calc(100dvh - 50px); }
+@container (max-width: 760px) {
+  .calendar-view .notebook { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .calendar-view .topbar { flex-basis: 79px; }
+  .calendar-view main { padding-top: 9px; }
+  .calendar-view .calendar-toolbar { margin-bottom: 5px; }
+  .calendar-view .calendar-toolbar h2 { font-size: 18px; }
+  .calendar-view .calendar-toolbar .month-today { font-size: 11px; min-width: 49px; }
+  .calendar-view .calendar-toolbar > .icon-button { min-width: 26px; width: 26px; }
+  .calendar-view .column-detail .icon { width: 18px; height: 18px; }
+}
+@media (max-width: 760px) { .mobile-preview .app-shell.calendar-view .notebook { height: 100dvh; } }
+@media (max-width: 480px) {
+  .detail-tabs { padding-left: 21px; padding-right: 21px; }
+  .detail-content { padding-left: 21px; padding-right: 21px; }
+  .detail-content .dialog-footer { margin-left: -21px; margin-right: -21px; }
+  .history-table { font-size: 14px; }
+  .history-month h3 { font-size: 18px; }
+}
+
+.history-month h3::first-letter { text-transform: uppercase; }
