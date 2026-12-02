@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { parseTime, timeValue, recordTime } from '../core.mjs';
+import { renderHabitHistory } from '../history.mjs';
 import { COLORS, ICONS, EXERCISE_TYPES, dateKey, parseDate, shiftDay, habitStart, scheduled, isDone, progress, streak, monthCells, monthRows, createCategory, createInitialState, validateState, exerciseType, recordExercise, recordNumber, recordText, numberValue, textValue, parseQuantity, assertKindChange, habitHistory, removeCompletion } from '../core.mjs';
 
 test('las fechas conservan el día local y cruzan meses y años', () => {
@@ -147,7 +149,7 @@ test('la versión anterior se actualiza una sola vez conservando registros sin i
   delete previous.habits[1].kind;
   previous.entries['2026-11-30'] = ['agua', 'mover'];
   const migrated = validateState(previous, '2026-11-30');
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
   assert.equal(migrated.habits.length, 6);
   assert.equal(migrated.habits[1].id, 'mover');
   assert.equal(migrated.habits[1].name, 'Ejercicio');
@@ -276,7 +278,7 @@ test('el formato nuevo guarda e importa cantidades y textos sin perder las marca
   const old = createInitialState('2026-11-01'); old.version=2; delete old.numberLogs; delete old.textLogs;
   old.entries['2026-11-29'] = ['leer'];
   const migrated = validateState(old);
-  assert.equal(migrated.version,3);
+  assert.equal(migrated.version,4);
   assert.deepEqual(migrated.entries['2026-11-29'],['leer']);
   assert.deepEqual(migrated.numberLogs,{});
   assert.deepEqual(migrated.textLogs,{});
@@ -305,4 +307,91 @@ test('los archivos con cantidades, objetivos o entregas corruptos se rechazan', 
   assert.throws(()=>validateState(wrongHabit));
   const badText = structuredClone(state); badText.habits.push({...state.habits.at(-1),id:'texto',kind:'text'}); badText.textLogs['2026-11-28']={texto:{text:'',done:true}};
   assert.throws(()=>validateState(badText));
+});
+
+function timeNotebook(targetTime = '09:00') {
+  const state = createInitialState('2026-12-01');
+  state.habits.push({ ...state.habits[0], id:'inicio', name:'Empezar a trabajar', kind:'time', targetTime, icon:'neck' });
+  return state;
+}
+
+test('la hora límite incluye el objetivo y distingue antes, después y ausencia de registro', () => {
+  const state = timeNotebook();
+  assert.equal(isDone(state,'inicio','2026-12-01'),false);
+  for (const [time,done] of [['08:59',true],['09:00',true],['09:01',false]]) {
+    recordTime(state,'inicio','2026-12-01',time,'2026-12-02');
+    assert.equal(isDone(state,'inicio','2026-12-01'),done);
+    assert.equal(timeValue(state,'inicio','2026-12-01'),time);
+    assert.equal(state.entries['2026-12-01'].filter(id=>id==='inicio').length,Number(done));
+  }
+  assert.equal(habitHistory(state,'inicio',2026,11,'2026-12-02')[0].time,'09:01');
+});
+
+test('las horas se comparan como horas del mismo día, incluso a medianoche y al final del día', () => {
+  const midnight = timeNotebook('00:00');
+  recordTime(midnight,'inicio','2026-12-01','00:00','2026-12-02');
+  assert.equal(isDone(midnight,'inicio','2026-12-01'),true);
+  recordTime(midnight,'inicio','2026-12-02','00:01','2026-12-02');
+  assert.equal(isDone(midnight,'inicio','2026-12-02'),false);
+  const end = timeNotebook('23:59');
+  recordTime(end,'inicio','2026-12-01','23:59','2026-12-02');
+  assert.equal(isDone(end,'inicio','2026-12-01'),true);
+});
+
+test('los registros de hora inválidos, futuros o sin programación no modifican el cuaderno', () => {
+  const state = timeNotebook();
+  const before = structuredClone(state);
+  for (const invalid of ['', '9:00', '24:00', '09:60', '09:00:30', 900, null]) {
+    assert.throws(()=>parseTime(invalid));
+    assert.throws(()=>recordTime(state,'inicio','2026-12-01',invalid,'2026-12-02'));
+  }
+  assert.throws(()=>recordTime(state,'inicio','2026-12-03','09:00','2026-12-02'));
+  assert.throws(()=>recordTime(state,'inicio','2026-11-30','09:00','2026-12-02'));
+  assert.deepEqual(state,before);
+});
+
+test('guardar, cambiar el objetivo e importar conserva las horas y recalcula su cumplimiento', () => {
+  const state = timeNotebook();
+  state.entries['2026-12-01'] = ['agua'];
+  recordTime(state,'inicio','2026-12-01','08:45','2026-12-02');
+  recordTime(state,'inicio','2026-12-02','09:15','2026-12-02');
+  const restored = validateState(JSON.parse(JSON.stringify(state)));
+  assert.equal(timeValue(restored,'inicio','2026-12-01'),'08:45');
+  assert.equal(timeValue(restored,'inicio','2026-12-02'),'09:15');
+  assert.equal(restored.habits.at(-1).icon,'neck');
+  restored.habits.at(-1).targetTime = '08:30';
+  const updated = validateState(restored);
+  assert.equal(isDone(updated,'inicio','2026-12-01'),false);
+  assert.deepEqual(updated.entries['2026-12-01'],['agua']);
+  assert.equal(timeValue(updated,'inicio','2026-12-01'),'08:45');
+  assert.throws(()=>assertKindChange(updated,updated.habits.at(-1),'check'),/registros/);
+  removeCompletion(updated,'inicio','2026-12-02');
+  assert.equal(timeValue(updated,'inicio','2026-12-02'),undefined);
+  assert.equal(timeValue(updated,'inicio','2026-12-01'),'08:45');
+});
+
+test('se migran los datos de la versión 3 y se rechazan horas u objetivos corruptos', () => {
+  const old = numericNotebook(); old.version=3; delete old.timeLogs;
+  recordNumber(old,'horas','2026-11-28','4,5','2026-12-02');
+  const migrated = validateState(JSON.parse(JSON.stringify(old)));
+  assert.equal(migrated.version,4);
+  assert.deepEqual(migrated.timeLogs,{});
+  assert.equal(numberValue(migrated,'horas','2026-11-28'),4.5);
+  const badGoal = timeNotebook('24:00');
+  assert.throws(()=>validateState(badGoal));
+  const badRecord = timeNotebook(); badRecord.timeLogs['2026-12-01']={inicio:'09:70'};
+  assert.throws(()=>validateState(badRecord));
+  const wrongHabit = timeNotebook(); wrongHabit.timeLogs['2026-12-01']={agua:'09:00'};
+  assert.throws(()=>validateState(wrongHabit));
+});
+
+test('el historial muestra las horas guardadas y no ofrece acciones de registro', () => {
+  const state = timeNotebook();
+  recordTime(state,'inicio','2026-12-01','09:15','2026-12-02');
+  const html = renderHabitHistory(state,state.habits.at(-1),new Date(2026,11,1,12),'2026-12-02');
+  assert.match(html,/09:15/);
+  assert.match(html,/09:00 o antes/);
+  assert.match(html,/Pendiente/);
+  assert.match(html,/<time datetime="2026-12-01">/);
+  assert.doesNotMatch(html,/detail-date|record-form|Registrar/);
 });

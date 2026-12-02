@@ -19,7 +19,7 @@ La vista móvil del PC simula un ancho de 430 px. La app también se adapta a pa
 ## Qué puedes probar
 
 - **Hoy:** una única cuadrícula con los iconos de los hábitos programados para hoy, sin separar por categorías. Cada icono conserva el tono de su categoría. Tocar un hábito de marcar lo completa o desmarca; en los demás abre su registro diario. La rueda de progreso refleja los objetivos completados.
-- **Hábitos:** cuadrículas de iconos agrupadas por categoría, sin rueda de progreso; tocar un cuadrado abre su historial. El lápiz permite editarlo. El botón **+** añade hábitos con una categoría existente o **+ Nueva categoría**. Entre los símbolos están **Pincel**, **Belleza** (pintalabios) y **Paleta de arte**.
+- **Hábitos:** cuadrículas de iconos agrupadas por categoría, sin rueda de progreso; tocar un cuadrado abre primero **Historial**, con **Edición** a su lado. No hay pestaña Registrar. El botón **+** añade hábitos con una categoría existente o **+ Nueva categoría**. Entre los símbolos están **Pincel**, **Belleza** (pintalabios), **Paleta de arte** y **Cervicales** (cabeza inclinada con movimiento del cuello).
 - **Categorías:** desde **Opciones → Categorías** se pueden renombrar categorías o crear una nueva, incluso antes de añadir hábitos. Las categorías vacías también están disponibles en el formulario. Los nombres duplicados se rechazan.
 - **Mes:** la pestaña y la cabecera se llaman Mes; el mes y año aparecen entre las flechas. La tabla ajusta las filas a la altura disponible para mostrar todos los días sin desplazamiento vertical. Los hábitos aparecen como iconos en columnas, con etiquetas accesibles. Mantiene el mismo marrón para todas las casillas y desplazamiento horizontal cuando hay muchos hábitos. Tocar un icono abre su historial; tocar una casilla marca el hábito simple o abre el registro de esa fecha. Las cantidades pendientes tienen un fondo suave y las completadas se rellenan. Los días futuros y sin hábito programado están deshabilitados.
 - **Menú superior:** exportar el cuaderno a JSON o importar una copia validada con confirmación antes de reemplazar los datos.
@@ -39,7 +39,7 @@ En Salud se incluye **Ejercicio**, con un icono de pesas. Al tocarlo en **Hoy** 
 
 Las iniciales aparecen junto al icono y dentro de la casilla mensual. Se guarda un tipo por día y hábito; cambiarlo no suma otra finalización. **Desmarcar** elimina tanto la finalización como el tipo de ese día. El tipo de registro **Tipo de ejercicio** se elige al crear el hábito.
 
-Los datos usan el formato 3, con registros de ejercicio, cantidades y textos diarios. Se siguen admitiendo copias de los formatos 1 y 2, conservando hábitos y progreso. La migración del formato 1 convierte el ejemplo **Mover el cuerpo** en **Ejercicio**, conservando su identificador y registros; no inventa subtipos para las marcas anteriores.
+Los datos usan el formato 4, con registros de ejercicio, cantidades, textos y horas de inicio diarios. Se siguen admitiendo copias de los formatos 1, 2 y 3, conservando hábitos y progreso. La migración del formato 1 convierte el ejemplo **Mover el cuerpo** en **Ejercicio**, conservando su identificador y registros; no inventa subtipos para las marcas anteriores.
 
 ## Cantidades, entregas e historial
 
@@ -48,9 +48,12 @@ Al crear un hábito, **Tipo de registro** permite elegir:
 - **Marcar como hecho:** completado o pendiente.
 - **Cantidad y objetivo:** cantidad diaria con decimales (coma o punto), unidad y objetivo de **Al menos** o **Como máximo**. El límite se incluye: con objetivo de al menos 4 horas, 4 y 4,5 completan el hábito; 3,5 queda pendiente. Un cero guardado se distingue de un día sin registro.
 - **Texto y completar:** una entrega distinta para cada día, que puede guardarse pendiente y marcarse después como completada.
+- **Empezar a una hora:** hora objetivo y hora real de inicio, en formato de 24 horas. Empezar antes o exactamente a la hora objetivo completa el hábito; empezar después queda pendiente, conservando la hora registrada. Sin registro no se completa. La comparación corresponde al mismo día, sin cruces de medianoche.
 - **Tipo de ejercicio:** uno de los seis tipos con iniciales.
 
-En **Hábitos**, tocar un icono abre **Historial**. En cantidades muestra un gráfico diario con la línea del objetivo y los valores guardados; en entregas muestra fecha, texto y estado. Se puede cambiar de mes y tocar una fecha para editar su registro. **Registrar** permite elegir otro día programado. El lápiz edita la configuración. Para conservar el significado del historial, no se puede cambiar el tipo de registro de un hábito que ya tenga datos; se puede crear otro hábito.
+En **Hábitos**, tocar un icono abre **Historial**. En cantidades muestra un gráfico diario con la línea del objetivo; en entregas muestra fecha, texto y estado; en horarios muestra fecha, hora de inicio y cumplimiento. El historial es de consulta y permite cambiar de mes. **Edición**, al lado, modifica la configuración con títulos blancos sobre franjas marrones y campos oscuros sobre beige. Toda la app utiliza la misma tipografía sans serif.
+
+Para registrar o corregir un día, toca el hábito en **Hoy** o su casilla en **Mes**. Esa ventana contiene solo el registro diario, con selector de fecha y los campos correspondientes. Para conservar el significado del historial, no se puede cambiar el tipo de registro de un hábito que ya tenga datos; se puede crear otro hábito. Cambiar la hora objetivo conserva las horas guardadas y recalcula su cumplimiento.
 
 Se incluyen seis hábitos de ejemplo editables, con casilleros vacíos desde el primer día del mes actual y sin progreso inventado. Los nuevos hábitos permiten rellenar el mes completo, respetando los días de la semana elegidos y sin permitir marcas futuras. **Fecha de inicio**, en el formulario de cada hábito, permite empezar antes o después del día 1. Al crear un hábito desde un mes anterior del calendario, se propone el primer día de ese mes.
 
@@ -86,4 +89,4 @@ Al actualizar archivos publicados, cambia la versión de `CACHE` en `sw.js` para
 node --test
 ```
 
-Prueba fechas y cambios de mes/año, tabla mensual, recurrencia, rachas, progreso, categorías, migración e importación, cantidades con objetivos inclusivos, cero explícito, entregas pendientes e independencia de los registros diarios. El proyecto utiliza HTML, CSS y módulos de JavaScript nativos.
+Prueba fechas y cambios de mes/año, tabla mensual, recurrencia, rachas, progreso, categorías, migración e importación, cantidades con objetivos inclusivos, cero explícito, entregas pendientes, horas límite inclusivas, medianoche, entradas inválidas y conservación de registros al editar objetivos. El proyecto utiliza HTML, CSS y módulos de JavaScript nativos.

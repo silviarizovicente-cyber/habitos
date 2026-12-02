@@ -1,5 +1,6 @@
-import { COLORS, ICONS, EXERCISE_TYPES, dateKey, parseDate, habitStart, scheduled, isDone, exerciseType, numberValue, textValue, parseQuantity, recordExercise, recordNumber, recordText, removeCompletion, assertKindChange, progress, monthRows, createCategory, createInitialState, validateState } from './core.mjs';
+import { COLORS, EXERCISE_TYPES, dateKey, parseDate, habitStart, scheduled, isDone, exerciseType, numberValue, textValue, timeValue, parseTime, parseQuantity, recordExercise, recordNumber, recordText, recordTime, removeCompletion, assertKindChange, progress, monthRows, createCategory, createInitialState, validateState } from './core.mjs';
 import { renderHabitHistory } from './history.mjs';
+import { renderHabitForm } from './editor.mjs';
 
 // Keep the existing key so the redesign preserves all saved habits and progress.
 const KEY = 'a-poquitos.cuaderno';
@@ -7,8 +8,6 @@ const $ = selector => document.querySelector(selector);
 const esc = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const fmt = (key, options) => new Intl.DateTimeFormat('es-ES', options).format(parseDate(key));
 const cap = text => text.charAt(0).toUpperCase() + text.slice(1);
-const days = [{ id: 1, short: 'L', name: 'lunes' }, { id: 2, short: 'M', name: 'martes' }, { id: 3, short: 'X', name: 'miércoles' }, { id: 4, short: 'J', name: 'jueves' }, { id: 5, short: 'V', name: 'viernes' }, { id: 6, short: 'S', name: 'sábado' }, { id: 0, short: 'D', name: 'domingo' }];
-const iconNames = ['Hoja', 'Agua', 'Libro', 'Sol', 'Luna', 'Corazón', 'Paseo', 'Casa', 'Ejercicio', 'Pincel', 'Belleza', 'Paleta de arte'];
 const categoryTones = ['#836345', '#9c7163', '#a28c68', '#766555', '#a18270', '#8e7460', '#ad927c', '#786956'];
 const iconPaths = {
   leaf: '<path d="M19 4C8 3 3 8 6 15c7 4 14-1 13-11Z"/><path d="m4 21 11-12"/>',
@@ -22,6 +21,7 @@ const iconPaths = {
   brush: '<path d="m13 7 4 4M8 12l9-9a2.1 2.1 0 0 1 3 3l-9 9-3-3Z"/><path d="M8 12c-3 0-5 2-4 5 0 1-1 3-2 3 4 1 8 0 9-5"/>',
   beauty: '<path d="M8 13h8v8H8zM9 13V6l6-3v10M9 8h6M7 21h10"/>',
   art: '<path d="M12 3a9 9 0 1 0 0 18h1a2.5 2.5 0 0 0 2-4c-.5-.8 0-2 1-2h1a4 4 0 0 0 4-4c0-5-4-8-9-8Z"/><circle cx="7" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8" r="1"/>',
+  neck: '<ellipse cx="10" cy="7" rx="3" ry="4" transform="rotate(-22 10 7)"/><path d="M9 11v4l-5 3v3m8-10 1 4 6 3v3M10 14h2m5-12a8 8 0 0 1 3 10m-3-1 3 1 1-3"/>',
   home: '<path d="m3 11 9-8 9 8M5 10v11h14V10M10 21v-7h4v7"/>',
   today: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 11h16m-12 5 3 3 5-6"/>',
   habits: '<rect x="5" y="3" width="15" height="18" rx="1"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5m-5 4h3"/>',
@@ -106,12 +106,14 @@ function renderHabits() {
   }).join('') || '<p class="empty-state">Sin hábitos.</p>'}</div>`;
 }
 function recordBadge(habit, key) {
+  if (habit.kind === 'time') return timeValue(state, habit.id, key) || '';
   if (habit.kind === 'exercise') return exerciseType(state, habit.id, key)?.short || '';
   if (habit.kind === 'number' && typeof numberValue(state, habit.id, key) === 'number') return new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 }).format(numberValue(state, habit.id, key));
   if (habit.kind === 'text' && textValue(state, habit.id, key)) return isDone(state, habit.id, key) ? '✓' : '…';
   return '';
 }
 function recordDescription(habit, key) {
+  if (habit.kind === 'time') return timeValue(state, habit.id, key) || '';
   if (habit.kind === 'exercise') return exerciseType(state, habit.id, key)?.name || '';
   if (habit.kind === 'number' && typeof numberValue(state, habit.id, key) === 'number') return `${formatNumber(numberValue(state, habit.id, key))} ${habit.unit}`;
   if (habit.kind === 'text') return textValue(state, habit.id, key)?.text || '';
@@ -135,7 +137,7 @@ function renderCalendar() {
   const monthLabel = `${cap(fmt(dateKey(calendarDate), { month: 'long' }))} ${calendarDate.getFullYear()}`;
   return `<div class="calendar-toolbar"><button class="icon-button" data-action="month" data-delta="-1" aria-label="Mes anterior">${icon('left')}</button><h2>${monthLabel}</h2><button class="icon-button" data-action="month" data-delta="1" aria-label="Mes siguiente">${icon('right')}</button><button class="text-button month-today" data-action="month-today">Este mes</button></div>
     ${habits.length ? `<div class="matrix-scroll" role="region" aria-label="Registro mensual de hábitos" tabindex="0"><table class="habit-matrix" style="--habit-count:${habits.length}"><caption class="sr-only">${monthLabel}. Días en filas y hábitos en columnas.</caption><colgroup><col class="day-column">${habits.map(() => '<col class="habit-column">').join('')}</colgroup><thead><tr><th class="day-heading" scope="col">Día</th>${habits.map(h => `<th scope="col" class="habit-column-heading"><button class="column-detail" data-action="detail" data-id="${esc(h.id)}" aria-label="Ver historial de ${esc(h.name)}" title="${esc(h.name)}">${icon(h.icon)}</button></th>`).join('')}</tr></thead><tbody>${rows.map(key => `<tr class="${key === today ? 'today-row' : ''}"><th scope="row" class="day-number" ${key === today ? 'aria-current="date"' : ''}>${parseDate(key).getDate()}</th>${habits.map(h => {
-      const active = scheduled(h, key), done = isDone(state, h.id, key), badge = active ? recordBadge(h, key) : '', description = recordDescription(h, key);
+      const active = scheduled(h, key), done = isDone(state, h.id, key), badge = active ? (h.kind === 'time' && timeValue(state,h.id,key) ? (done ? '✓' : '·') : recordBadge(h, key)) : '', description = recordDescription(h, key);
       return `<td><button class="matrix-toggle ${done && active ? 'checked' : ''} ${!active ? 'unscheduled' : ''} ${badge ? 'has-value' : ''}" data-action="complete" data-id="${esc(h.id)}" data-date="${key}" ${!active || key > today ? 'disabled' : ''} aria-label="${fmt(key, { day: 'numeric', month: 'long' })}, ${esc(h.name)}: ${!active ? 'no programado' : done ? 'completado' : 'pendiente'}${description ? ', ' + esc(description) : ''}" aria-pressed="${active && done}"><span class="matrix-square" aria-hidden="true">${esc(badge)}</span></button></td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="empty-state">Sin hábitos.</p>'}`;
 }
@@ -144,42 +146,49 @@ function dialog(content, className = '') {
   if (!el.open) el.showModal();
 }
 const closeButton = () => `<button type="button" class="icon-button dialog-close" data-action="close" aria-label="Cerrar">${icon('close')}</button>`;
-function showHabitEditor(id) {
-  const h = state.habits.find(h => h.id === id), selectedKind = h ? kindOf(h) : 'check';
-  const selectedGroup = h?.group || state.groups[0]?.id || '__new__';
-  const currentMonthStart = `${dateKey().slice(0,7)}-01`, shownMonthStart = `${dateKey(calendarDate).slice(0,7)}-01`;
+function habitForm(habit) {
+  const currentMonthStart = dateKey().slice(0,7) + '-01';
+  const shownMonthStart = dateKey(calendarDate).slice(0,7) + '-01';
   const defaultStart = view === 'calendar' && shownMonthStart < currentMonthStart ? shownMonthStart : currentMonthStart;
-  dialog(`<form id="habit-form" data-id="${esc(id || '')}"><div class="dialog-header">${closeButton()}<h2 id="dialog-title">${h ? 'Editar hábito' : 'Añadir hábito'}</h2></div><div class="form-body">
-    <label class="field">Hábito<input name="name" maxlength="80" value="${esc(h?.name || '')}" required autofocus></label>
-    <label class="field">Tipo de registro<span class="select-wrap"><select id="habit-kind" name="kind" aria-label="Tipo de registro">${[['check','Marcar como hecho'],['number','Cantidad y objetivo'],['text','Texto y completar'],['exercise','Tipo de ejercicio']].map(([kind,label]) => `<option value="${kind}" ${selectedKind === kind ? 'selected' : ''}>${label}</option>`).join('')}</select>${icon('down')}</span></label>
-    <div id="number-config" ${selectedKind === 'number' ? '' : 'hidden'}><label class="field">Objetivo<input name="target" inputmode="decimal" value="${h?.kind === 'number' ? editableNumber(h.target) : ''}" placeholder="4" ${selectedKind === 'number' ? 'required' : ''}></label><label class="field">Condición<span class="select-wrap"><select name="comparison" aria-label="Condición"><option value="at-least" ${h?.comparison !== 'at-most' ? 'selected' : ''}>Al menos (≥)</option><option value="at-most" ${h?.comparison === 'at-most' ? 'selected' : ''}>Como máximo (≤)</option></select>${icon('down')}</span></label><label class="field">Unidad<input name="unit" maxlength="30" value="${esc(h?.unit || 'horas')}" ${selectedKind === 'number' ? 'required' : ''}></label></div>
-    <label class="field">Nota <span>(opcional)</span><input name="note" maxlength="160" value="${esc(h?.note || '')}"></label>
-    <label class="field">Categoría<span class="select-wrap"><select name="group" id="habit-category" aria-label="Categoría" required>${state.groups.map(g => `<option value="${esc(g.id)}" ${selectedGroup === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}<option value="__new__" ${selectedGroup === '__new__' ? 'selected' : ''}>+ Nueva categoría</option></select>${icon('down')}</span></label>
-    <label class="field" id="new-category-field" ${selectedGroup === '__new__' ? '' : 'hidden'}>Nueva categoría<input name="newGroup" maxlength="60" ${selectedGroup === '__new__' ? 'required' : ''}></label>
-    <label class="field">Fecha de inicio<input type="date" name="start" value="${h ? habitStart(h) : defaultStart}" max="${dateKey()}" required></label>
-    <fieldset><legend>Días</legend><div class="day-picker">${days.map(d => `<label><input class="sr-only" type="checkbox" name="days" value="${d.id}" ${(h?.days || [0,1,2,3,4,5,6]).includes(d.id) ? 'checked' : ''}><span>${d.short}<span class="sr-only"> ${d.name}</span></span></label>`).join('')}</div></fieldset>
-    <fieldset id="habit-symbols" ${selectedKind === 'exercise' ? 'hidden' : ''}><legend>Símbolo</legend><div class="symbol-picker">${ICONS.map((name,i) => `<label><input class="sr-only" type="radio" name="icon" value="${name}" ${(h?.icon || 'leaf') === name ? 'checked' : ''}><span aria-label="${iconNames[i]}">${icon(name)}</span></label>`).join('')}</div></fieldset><p id="form-error" class="form-error" role="alert"></p></div><div class="dialog-footer">${h ? `<button type="button" class="danger-text" data-action="delete" data-id="${esc(h.id)}">Eliminar</button>` : '<button type="button" class="text-button" data-action="close">Cancelar</button>'}<button class="primary-button" type="submit">Guardar</button></div></form>`);
+  return renderHabitForm(state,habit,{icon,defaultStart});
 }
-function showDetail(id, key = dateKey(), tab = 'record', reuse = false) {
-  const habit = state.habits.find(h => h.id === id);
-  if (!habit) return;
+function showHabitEditor(id) {
+  if (id) { showDetail(id,detailContext?.id === id ? detailContext.key : dateKey(),'edit',true); return; }
+  detailContext = undefined;
+  dialog('<div class="dialog-header">' + closeButton() + '<h2 id="dialog-title">Añadir hábito</h2></div>' + habitForm(), 'habit-editor');
+}
+function setDetailContext(id,key,tab,reuse) {
   parseDate(key);
   if (!reuse || detailContext?.id !== id) {
     const scroller = $('.matrix-scroll');
-    detailContext = { id, key, tab, month: new Date(parseDate(key).getFullYear(), parseDate(key).getMonth(), 1, 12), position: scroller ? { left: scroller.scrollLeft, top: scroller.scrollTop } : null };
+    const selected = parseDate(key);
+    detailContext = { id, key, tab, month: new Date(selected.getFullYear(),selected.getMonth(),1,12), position: scroller ? {left:scroller.scrollLeft,top:scroller.scrollTop} : null };
   } else { detailContext.key = key; detailContext.tab = tab; }
-  dialog(`<div class="dialog-header detail-header"><button class="icon-button detail-edit" data-action="edit" data-id="${esc(id)}" aria-label="Editar ${esc(habit.name)}">${icon('edit')}</button>${closeButton()}<h2 id="dialog-title">${esc(habit.name)}</h2></div><div class="detail-tabs"><button data-action="detail-tab" data-tab="record" aria-pressed="${tab === 'record'}">Registrar</button><button data-action="detail-tab" data-tab="history" aria-pressed="${tab === 'history'}">Historial</button></div><div class="detail-content">${tab === 'history' ? renderHabitHistory(state, habit, detailContext.month) : renderRecord(habit, key)}</div>`, 'habit-detail');
+}
+function showDetail(id,key = dateKey(),tab = 'history',reuse = false) {
+  const habit = state.habits.find(h => h.id === id);
+  if (!habit) return;
+  setDetailContext(id,key,tab,reuse);
+  const tabs = '<div class="detail-tabs"><button data-action="detail-tab" data-tab="history" aria-pressed="' + (tab === 'history') + '">Historial</button><button data-action="detail-tab" data-tab="edit" aria-pressed="' + (tab === 'edit') + '">Edición</button></div>';
+  dialog('<div class="dialog-header detail-header">' + closeButton() + '<h2 id="dialog-title">' + esc(habit.name) + '</h2></div>' + tabs + '<div class="detail-content ' + (tab === 'edit' ? 'editing-content' : '') + '">' + (tab === 'edit' ? habitForm(habit) : renderHabitHistory(state,habit,detailContext.month)) + '</div>', 'habit-detail');
+}
+function showRecord(id,key,reuse = false) {
+  const habit = state.habits.find(h => h.id === id);
+  if (!habit || !['today','calendar'].includes(view)) return;
+  setDetailContext(id,key,'record',reuse);
+  dialog('<div class="dialog-header">' + closeButton() + '<h2 id="dialog-title">' + esc(habit.name) + '</h2></div><div class="detail-content">' + renderRecord(habit,key) + '</div>', 'habit-record');
 }
 function renderRecord(habit, key) {
   const kind = kindOf(habit), done = isDone(state, habit.id, key);
-  const amount = numberValue(state, habit.id, key), text = textValue(state, habit.id, key), exercise = exerciseType(state, habit.id, key);
+  const amount = numberValue(state, habit.id, key), text = textValue(state, habit.id, key), exercise = exerciseType(state, habit.id, key), time = timeValue(state,habit.id,key);
   const canRecord = key <= dateKey() && scheduled(habit, key);
-  const hasRecord = state.entries[key]?.includes(habit.id) || typeof amount === 'number' || !!text || !!exercise;
+  const hasRecord = state.entries[key]?.includes(habit.id) || typeof amount === 'number' || !!text || !!exercise || time !== undefined;
   let fields = '';
-  if (kind === 'number') fields = `<p class="record-goal">${habit.comparison === 'at-most' ? 'Como máximo' : 'Al menos'} ${formatNumber(habit.target)} ${esc(habit.unit)}</p><label class="field">Cantidad (${esc(habit.unit)})<input id="daily-value" name="amount" inputmode="decimal" value="${typeof amount === 'number' ? editableNumber(amount) : ''}" placeholder="0" required autofocus></label>${typeof amount === 'number' ? `<p class="record-state ${done ? 'done' : ''}">${done ? 'Objetivo alcanzado' : 'Objetivo pendiente'}</p>` : ''}`;
+  if (kind === 'time') fields = `<p class="record-goal">Objetivo: ${esc(habit.targetTime)} o antes</p><label class="field">Hora de inicio<input type="time" name="time" value="${esc(time || '')}" required autofocus></label>${time !== undefined ? `<p class="record-state ${done ? 'done' : ''}">${done ? 'A tiempo · completado' : 'Fuera de hora · pendiente'}</p>` : ''}`;
+  else if (kind === 'number') fields = `<p class="record-goal">${habit.comparison === 'at-most' ? 'Como máximo' : 'Al menos'} ${formatNumber(habit.target)} ${esc(habit.unit)}</p><label class="field">Cantidad (${esc(habit.unit)})<input id="daily-value" name="amount" inputmode="decimal" value="${typeof amount === 'number' ? editableNumber(amount) : ''}" placeholder="0" required autofocus></label>${typeof amount === 'number' ? `<p class="record-state ${done ? 'done' : ''}">${done ? 'Objetivo alcanzado' : 'Objetivo pendiente'}</p>` : ''}`;
   else if (kind === 'text') fields = `<label class="field">Entrega del día<textarea name="phrase" maxlength="500" rows="3" required autofocus>${esc(text?.text || '')}</textarea></label><label class="done-setting"><input type="checkbox" name="done" ${done ? 'checked' : ''}> Completado</label>`;
   else if (kind === 'exercise') fields = `<fieldset class="exercise-types"><legend class="sr-only">Tipo de ejercicio</legend>${EXERCISE_TYPES.map((option,i) => `<label class="exercise-option"><input class="sr-only" type="radio" name="exerciseType" aria-label="${option.name}" value="${option.id}" ${exercise?.id === option.id ? 'checked' : ''} ${exercise?.id === option.id || (!exercise && i === 0) ? 'autofocus' : ''} required><span class="exercise-option-content"><span>${option.name}</span><span class="exercise-type-code">${option.short}</span></span></label>`).join('')}</fieldset>`;
-  else fields = `<label class="done-setting"><input type="checkbox" name="done" ${done ? 'checked' : ''}> Completado</label>`;
+  else if (kind === 'check') fields = `<label class="done-setting"><input type="checkbox" name="done" ${done ? 'checked' : ''}> Completado</label>`;
   return `<label class="field detail-date-field">Día<input type="date" id="detail-date" value="${key}" min="${habitStart(habit)}" max="${dateKey()}"></label>${canRecord ? `<form id="record-form" data-id="${esc(habit.id)}" data-date="${key}"><div class="record-body">${fields}<p id="form-error" class="form-error" role="alert"></p></div><div class="dialog-footer">${hasRecord ? `<button type="button" class="danger-text" data-action="clear-record" data-id="${esc(habit.id)}" data-date="${key}">${kind === 'exercise' || kind === 'check' ? 'Desmarcar' : 'Borrar registro'}</button>` : '<button type="button" class="text-button" data-action="close">Cancelar</button>'}<button type="submit" class="primary-button">Guardar</button></div></form>` : '<p class="empty-state">No programado para este día.</p>'}`;
 }
 function finishRecord() {
@@ -193,7 +202,7 @@ function finishRecord() {
 function toggleComplete(id, key) {
   const habit = state.habits.find(h => h.id === id);
   if (!habit || key > dateKey() || !scheduled(habit, key)) return;
-  if (habit.kind) { showDetail(id, key); return; }
+  if (habit.kind) { showRecord(id, key); return; }
   const scroller = $('.matrix-scroll'), position = scroller ? scroller.scrollLeft : null;
   if (isDone(state,id,key)) removeCompletion(state,id,key);
   else state.entries[key] = [...new Set([...(state.entries[key] || []), id])];
@@ -219,7 +228,6 @@ document.addEventListener('click', async event => {
   if (action === 'complete') toggleComplete(id,date);
   if (action === 'detail') showDetail(id,date || dateKey(),'history');
   if (action === 'detail-tab' && detailContext) showDetail(detailContext.id,detailContext.key,button.dataset.tab,true);
-  if (action === 'detail-date') showDetail(id,date,'record',true);
   if (action === 'history-month' && detailContext) { detailContext.month = new Date(detailContext.month.getFullYear(), detailContext.month.getMonth() + Number(delta), 1, 12); showDetail(detailContext.id,detailContext.key,'history',true); }
   if (action === 'clear-record') { removeCompletion(state,id,date); finishRecord(); }
   if (action === 'month') { calendarDate = new Date(calendarDate.getFullYear(),calendarDate.getMonth() + Number(delta),1,12); render(); }
@@ -233,7 +241,7 @@ document.addEventListener('click', async event => {
   }
   if (action === 'confirm-delete') {
     state.habits = state.habits.filter(h => h.id !== id);
-    const keys = new Set([...Object.keys(state.entries), ...Object.keys(state.numberLogs), ...Object.keys(state.textLogs), ...Object.keys(state.exerciseLogs)]);
+    const keys = new Set([...Object.keys(state.entries), ...Object.keys(state.numberLogs), ...Object.keys(state.textLogs), ...Object.keys(state.exerciseLogs), ...Object.keys(state.timeLogs)]);
     for (const key of keys) removeCompletion(state,id,key);
     const saved = save(); $('#editor').close(); render(); if (saved) toast('Hábito eliminado.');
   }
@@ -250,6 +258,7 @@ document.addEventListener('submit', event => {
       const id = form.dataset.id, key = form.dataset.date, habit = state.habits.find(h => h.id === id);
       if (!habit || key > dateKey() || !scheduled(habit,key)) throw new Error('No se puede registrar este día.');
       if (habit.kind === 'number') recordNumber(state,id,key,String(data.get('amount') || ''));
+      else if (habit.kind === 'time') recordTime(state,id,key,String(data.get('time') || ''));
       else if (habit.kind === 'text') recordText(state,id,key,String(data.get('phrase') || ''),data.has('done'));
       else if (habit.kind === 'exercise') recordExercise(state,id,key,String(data.get('exerciseType') || ''));
       else if (data.has('done')) state.entries[key] = [...new Set([...(state.entries[key] || []), id])];
@@ -269,20 +278,18 @@ document.addEventListener('submit', event => {
       const start = String(data.get('start') || ''); parseDate(start);
       if (start > dateKey()) throw new Error('La fecha de inicio no puede ser posterior a hoy.');
       const existing = state.habits.find(h => h.id === form.dataset.id), kind = String(data.get('kind') || 'check');
-      if (!['check','number','text','exercise'].includes(kind)) throw new Error('Selecciona un tipo de registro.');
+      if (!['check','number','text','exercise','time'].includes(kind)) throw new Error('Selecciona un tipo de registro.');
       assertKindChange(state,existing,kind);
       const numeric = kind === 'number' ? {target:parseQuantity(String(data.get('target') || '')),comparison:String(data.get('comparison')),unit:String(data.get('unit') || '').trim()} : {};
+      const timed = kind === 'time' ? {targetTime:parseTime(String(data.get('targetTime') || ''))} : {};
       if (kind === 'number' && (!numeric.unit || numeric.unit.length > 30 || !['at-least','at-most'].includes(numeric.comparison))) throw new Error('Indica la unidad y la condición del objetivo.');
       const choice = String(data.get('group') || '');
       const newGroup = choice === '__new__' ? createCategory(state.groups,String(data.get('newGroup') || ''),crypto.randomUUID()) : null;
       const group = newGroup || state.groups.find(g => g.id === choice);
       if (!group) throw new Error('Selecciona una categoría.');
       const categoryIndex = newGroup ? state.groups.length : state.groups.findIndex(g => g.id === group.id);
-      const habit = {id:existing?.id || crypto.randomUUID(),name,note:String(data.get('note') || '').trim(),group:group.id,days:selectedDays,color:existing?.color || COLORS[categoryIndex % COLORS.length],icon:kind === 'exercise' ? 'exercise' : String(data.get('icon')),created:existing?.created || dateKey(),start,...(kind !== 'check' ? {kind} : {}),...numeric};
-      if (newGroup) state.groups.push(newGroup);
-      if (existing) state.habits = state.habits.map(h => h.id === habit.id ? habit : h);
-      else state.habits.push(habit);
-      state = validateState(state);
+      const habit = {id:existing?.id || crypto.randomUUID(),name,note:String(data.get('note') || '').trim(),group:group.id,days:selectedDays,color:existing?.color || COLORS[categoryIndex % COLORS.length],icon:kind === 'exercise' ? 'exercise' : String(data.get('icon')),created:existing?.created || dateKey(),start,...(kind !== 'check' ? {kind} : {}),...numeric,...timed};
+      state = validateState({...state,groups:newGroup ? [...state.groups,newGroup] : state.groups,habits:existing ? state.habits.map(h => h.id === habit.id ? habit : h) : [...state.habits,habit]});
     }
     const saved = save(); $('#editor').close(); render(); if (saved) toast('Guardado.');
   } catch (error) { $('#form-error').textContent = error.message; }
@@ -293,9 +300,12 @@ document.addEventListener('change', async event => {
     $('#number-config').hidden = !numeric;
     $('#number-config input[name="target"]').required = numeric;
     $('#number-config input[name="unit"]').required = numeric;
+    const timed = event.target.value === 'time';
+    $('#time-config').hidden = !timed;
+    $('#time-config input').required = timed;
     $('#habit-symbols').hidden = event.target.value === 'exercise';
   }
-  if (event.target.id === 'detail-date' && detailContext && event.target.value) { showDetail(detailContext.id,event.target.value,'record',true); }
+  if (event.target.id === 'detail-date' && detailContext?.tab === 'record' && event.target.value) { showRecord(detailContext.id,event.target.value,true); }
   if (event.target.id === 'habit-category') { const adding = event.target.value === '__new__'; $('#new-category-field').hidden = !adding; const input = $('#new-category-field input'); input.required = adding; $('#form-error').textContent = ''; if (adding) input.focus(); }
   if (event.target.id !== 'import-file') return;
   const file = event.target.files[0]; if (!file) return;

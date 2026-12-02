@@ -1,6 +1,6 @@
 export const COLORS = ['#654b3e', '#967158', '#ae8069', '#81705f', '#b39879', '#895c50', '#a28c78', '#c2aa90'];
 const LEGACY_COLORS = ['#6b8f71', '#bd795e', '#9291b6', '#d2a74e', '#6b9baf', '#c38197', '#8e9b61', '#9c8272'];
-export const ICONS = ['leaf', 'water', 'book', 'sun', 'moon', 'heart', 'walk', 'home', 'exercise', 'brush', 'beauty', 'art'];
+export const ICONS = ['leaf', 'water', 'book', 'sun', 'moon', 'heart', 'walk', 'home', 'exercise', 'brush', 'beauty', 'art', 'neck'];
 export const EXERCISE_TYPES = [
   { id: 'running', name: 'Running', short: 'R' },
   { id: 'gac', name: 'GAC', short: 'GAC' },
@@ -34,6 +34,12 @@ export function scheduled(habit, key) {
 }
 export function numberValue(state, id, key) { return state.numberLogs?.[key]?.[id]; }
 export function textValue(state, id, key) { return state.textLogs?.[key]?.[id]; }
+export function timeValue(state, id, key) { return state.timeLogs?.[key]?.[id]; }
+export function parseTime(value) {
+  if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error('Elige una hora válida en formato de 24 horas.');
+  return value;
+}
+export function meetsTimeTarget(habit, value) { return parseTime(value) <= parseTime(habit.targetTime); }
 export function meetsTarget(habit, value) { return habit.comparison === 'at-most' ? value <= habit.target : value >= habit.target; }
 export function isDone(state, id, key) {
   const habit = state.habits.find(h => h.id === id);
@@ -41,6 +47,8 @@ export function isDone(state, id, key) {
   if (typeof amount === 'number') return meetsTarget(habit, amount);
   const text = habit?.kind === 'text' ? textValue(state, id, key) : undefined;
   if (text) return text.done && !!text.text.trim();
+  const time = habit?.kind === 'time' ? timeValue(state, id, key) : undefined;
+  if (time !== undefined) return meetsTimeTarget(habit, time);
   return state.entries[key]?.includes(id) ?? false;
 }
 export function parseQuantity(value) {
@@ -80,8 +88,14 @@ export function recordText(state, id, key, phrase, done = false, today = dateKey
   putLog(state, 'textLogs', id, key, { text: phrase.trim(), done });
   setDone(state, id, key, done);
 }
+export function recordTime(state, id, key, time, today = dateKey()) {
+  const habit = recordableHabit(state, id, key, 'time', today);
+  const value = parseTime(time), done = meetsTimeTarget(habit, value);
+  putLog(state, 'timeLogs', id, key, value);
+  setDone(state, id, key, done);
+}
 export function hasHabitRecords(state, id) {
-  return Object.values(state.entries).some(list => list.includes(id)) || ['exerciseLogs', 'numberLogs', 'textLogs'].some(collection => Object.values(state[collection] || {}).some(record => Object.hasOwn(record, id)));
+  return Object.values(state.entries).some(list => list.includes(id)) || ['exerciseLogs', 'numberLogs', 'textLogs', 'timeLogs'].some(collection => Object.values(state[collection] || {}).some(record => Object.hasOwn(record, id)));
 }
 export function assertKindChange(state, habit, nextKind) {
   if (habit && (habit.kind || 'check') !== (nextKind || 'check') && hasHabitRecords(state, habit.id)) throw new Error('Este hábito ya tiene registros. Crea otro hábito para usar un tipo distinto y conservar el historial.');
@@ -89,10 +103,11 @@ export function assertKindChange(state, habit, nextKind) {
 export function habitHistory(state, id, year, month, today = dateKey()) {
   const habit = state.habits.find(h => h.id === id);
   if (!habit) return [];
-  return monthRows(year, month).filter(key => key <= today && (scheduled(habit, key) || state.entries[key]?.includes(id) || ['exerciseLogs', 'numberLogs', 'textLogs'].some(collection => Object.hasOwn(state[collection]?.[key] || {}, id)))).map(key => {
+  return monthRows(year, month).filter(key => key <= today && (scheduled(habit, key) || state.entries[key]?.includes(id) || ['exerciseLogs', 'numberLogs', 'textLogs', 'timeLogs'].some(collection => Object.hasOwn(state[collection]?.[key] || {}, id)))).map(key => {
     const number = numberValue(state, id, key);
     const text = textValue(state, id, key);
-    return { date: key, done: isDone(state, id, key), recorded: typeof number === 'number' || !!text || state.entries[key]?.includes(id) || false, ...(typeof number === 'number' ? { value: number } : {}), ...(text ? { text: text.text } : {}), ...(habit.kind === 'exercise' && exerciseType(state, id, key) ? { exercise: exerciseType(state, id, key).name } : {}) };
+    const time = timeValue(state, id, key);
+    return { date: key, done: isDone(state, id, key), recorded: typeof number === 'number' || !!text || time !== undefined || state.entries[key]?.includes(id) || false, ...(typeof number === 'number' ? { value: number } : {}), ...(text ? { text: text.text } : {}), ...(time !== undefined ? { time } : {}), ...(habit.kind === 'exercise' && exerciseType(state, id, key) ? { exercise: exerciseType(state, id, key).name } : {}) };
   });
 }
 export function exerciseType(state, id, key) {
@@ -112,7 +127,7 @@ export function recordExercise(state, id, key, type, today = dateKey()) {
 }
 export function removeCompletion(state, id, key) {
   if (state.entries[key]) state.entries[key] = state.entries[key].filter(value => value !== id);
-  for (const collection of ['exerciseLogs', 'numberLogs', 'textLogs']) {
+  for (const collection of ['exerciseLogs', 'numberLogs', 'textLogs', 'timeLogs']) {
     if (state[collection]?.[key]) {
       delete state[collection][key][id];
       if (!Object.keys(state[collection][key]).length) delete state[collection][key];
@@ -157,7 +172,7 @@ export function createCategory(groups, name, id) {
 }
 export function createInitialState(today = dateKey()) {
   return {
-    version: 3,
+    version: 4,
     groups: [{ id: 'salud', name: 'Salud y bienestar' }, { id: 'mente', name: 'Un poco para mí' }, { id: 'casa', name: 'Mi espacio' }],
     habits: [
       { id: 'agua', name: 'Beber agua', note: '8 vasos · a sorbitos', group: 'salud', color: COLORS[4], icon: 'water' },
@@ -170,11 +185,12 @@ export function createInitialState(today = dateKey()) {
     entries: {},
     exerciseLogs: {},
     numberLogs: {},
-    textLogs: {}
+    textLogs: {},
+    timeLogs: {}
   };
 }
 export function validateState(value, today = dateKey()) {
-  if (!value || ![1, 2, 3].includes(value.version) || !Array.isArray(value.groups) || !Array.isArray(value.habits) || !value.entries || typeof value.entries !== 'object' || Array.isArray(value.entries)) throw new Error('El archivo no es un cuaderno válido.');
+  if (!value || ![1, 2, 3, 4].includes(value.version) || !Array.isArray(value.groups) || !Array.isArray(value.habits) || !value.entries || typeof value.entries !== 'object' || Array.isArray(value.entries)) throw new Error('El archivo no es un cuaderno válido.');
   if (value.groups.length > 100 || value.habits.length > 200) throw new Error('El cuaderno es demasiado grande.');
   const ids = new Set();
   const groups = value.groups.map(g => {
@@ -187,11 +203,12 @@ export function validateState(value, today = dateKey()) {
     if (!h || typeof h.id !== 'string' || !h.id.length || habitIds.has(h.id) || typeof h.name !== 'string' || !h.name.trim() || h.name.length > 80 || typeof h.note !== 'string' || h.note.length > 160 || !ids.has(h.group) || (!COLORS.includes(h.color) && !LEGACY_COLORS.includes(h.color)) || !ICONS.includes(h.icon) || !Array.isArray(h.days) || !h.days.length || h.days.some(d => !Number.isInteger(d) || d < 0 || d > 6)) throw new Error('Hay un hábito no válido.');
     parseDate(h.created);
     if (h.start !== undefined) parseDate(h.start);
-    if (h.kind !== undefined && !['exercise', 'number', 'text'].includes(h.kind)) throw new Error('El tipo de hábito no es válido.');
+    if (h.kind !== undefined && !['exercise', 'number', 'text', 'time'].includes(h.kind)) throw new Error('El tipo de hábito no es válido.');
+    if (h.kind === 'time') parseTime(h.targetTime);
     if (h.kind === 'number' && (typeof h.target !== 'number' || !Number.isFinite(h.target) || h.target < 0 || !['at-least', 'at-most'].includes(h.comparison) || typeof h.unit !== 'string' || !h.unit.trim() || h.unit.trim().length > 30)) throw new Error('El objetivo numérico no es válido.');
     habitIds.add(h.id);
     const color = COLORS.includes(h.color) ? h.color : COLORS[LEGACY_COLORS.indexOf(h.color)];
-    return { id: h.id, name: h.name.trim(), note: h.note, group: h.group, color, icon: h.kind === 'exercise' ? 'exercise' : h.icon, days: [...new Set(h.days)], created: h.created, ...(h.start !== undefined ? { start: h.start } : {}), ...(h.kind ? { kind: h.kind } : {}), ...(h.kind === 'number' ? { target: h.target, comparison: h.comparison, unit: h.unit.trim() } : {}) };
+    return { id: h.id, name: h.name.trim(), note: h.note, group: h.group, color, icon: h.kind === 'exercise' ? 'exercise' : h.icon, days: [...new Set(h.days)], created: h.created, ...(h.start !== undefined ? { start: h.start } : {}), ...(h.kind ? { kind: h.kind } : {}), ...(h.kind === 'number' ? { target: h.target, comparison: h.comparison, unit: h.unit.trim() } : {}), ...(h.kind === 'time' ? { targetTime: h.targetTime } : {}) };
   });
   const entries = {};
   for (const [key, list] of Object.entries(value.entries)) {
@@ -212,8 +229,8 @@ export function validateState(value, today = dateKey()) {
       }
     }
   }
-  const numberLogs = {}, textLogs = {};
-  for (const [collection, target, kind] of [['numberLogs', numberLogs, 'number'], ['textLogs', textLogs, 'text']]) {
+  const numberLogs = {}, textLogs = {}, timeLogs = {};
+  for (const [collection, target, kind] of [['numberLogs', numberLogs, 'number'], ['textLogs', textLogs, 'text'], ['timeLogs', timeLogs, 'time']]) {
     const source = value[collection];
     if (source === undefined) continue;
     if (!source || typeof source !== 'object' || Array.isArray(source)) throw new Error('El historial no es válido.');
@@ -227,6 +244,8 @@ export function validateState(value, today = dateKey()) {
         if (kind === 'number') {
           if (typeof log !== 'number') throw new Error('Hay una cantidad no válida.');
           cleaned = parseQuantity(log);
+        } else if (kind === 'time') {
+          cleaned = parseTime(log);
         } else {
           if (!log || typeof log !== 'object' || typeof log.text !== 'string' || !log.text.trim() || log.text.trim().length > 500 || typeof log.done !== 'boolean') throw new Error('Hay una entrega no válida.');
           cleaned = { text: log.text.trim(), done: log.done };
@@ -235,10 +254,10 @@ export function validateState(value, today = dateKey()) {
       }
     }
   }
-  const notebook = { version: 3, groups, habits, entries, exerciseLogs, numberLogs, textLogs };
+  const notebook = { version: 4, groups, habits, entries, exerciseLogs, numberLogs, textLogs, timeLogs };
   for (const habit of habits) {
-    const logs = habit.kind === 'number' ? numberLogs : habit.kind === 'text' ? textLogs : {};
-    for (const [key, record] of Object.entries(logs)) if (Object.hasOwn(record, habit.id)) setDone(notebook, habit.id, key, habit.kind === 'number' ? meetsTarget(habit, record[habit.id]) : record[habit.id].done);
+    const logs = habit.kind === 'number' ? numberLogs : habit.kind === 'text' ? textLogs : habit.kind === 'time' ? timeLogs : {};
+    for (const [key, record] of Object.entries(logs)) if (Object.hasOwn(record, habit.id)) setDone(notebook, habit.id, key, isDone(notebook, habit.id, key));
   }
   if (value.version === 1) addExerciseToLegacyNotebook(notebook, today);
   return notebook;

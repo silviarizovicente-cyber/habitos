@@ -8,8 +8,7 @@
   --rule: #bfaa94;
   --accent: #79513e;
   --wash: #f1e9de;
-  --sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --serif: Georgia, 'Times New Roman', serif;
+  --sans: Arial, sans-serif;
   font-family: var(--sans);
   font-size: 16px;
   color: var(--ink);
@@ -45,7 +44,7 @@ button .icon { pointer-events: none; }
 .sidebar-settings { margin-top: auto; }
 .notebook { padding: 0 46px 32px; min-width: 0; }
 .topbar { min-height: 98px; display: flex; align-items: center; justify-content: space-between; gap: 15px; border-bottom: 1px solid var(--rule); }
-h1 { font-family: var(--serif); font-size: 32px; font-weight: 400; letter-spacing: -.8px; }
+h1 { font-family: var(--sans); font-size: 32px; font-weight: 400; letter-spacing: -.8px; }
 .topbar-actions { display: flex; gap: 3px; align-items: center; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; color: var(--muted); border-radius: 2px; }
 .topbar-actions .icon { width: 20px; height: 20px; }
@@ -69,12 +68,12 @@ h2 { font-size: 16px; font-weight: 400; }
 .daily-progress { display: flex; justify-content: center; padding: 28px 0 6px; margin-top: 6px; }
 .progress-ring { display: grid; place-items: center; width: 138px; aspect-ratio: 1; padding: 12px; border-radius: 50%; background: conic-gradient(var(--accent) var(--progress), var(--line) 0); }
 .progress-core { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 50%; background: var(--paper); }
-.ring-done { font-family: var(--serif); font-size: 32px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ring-done { font-family: var(--sans); font-size: 32px; color: var(--accent); font-variant-numeric: tabular-nums; }
 .ring-total { font-family: var(--sans); font-size: 16px; color: var(--muted); }
 .text-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 9px; font-size: 14px; color: var(--accent); }
 .empty-state { font-size: 14px; color: var(--muted); padding: 30px 0; }
 .calendar-toolbar { display: flex; align-items: center; gap: 5px; margin-bottom: 18px; }
-.calendar-toolbar h2 { font-family: var(--serif); font-size: 23px; letter-spacing: -.45px; text-align: center; }
+.calendar-toolbar h2 { font-family: var(--sans); font-size: 23px; letter-spacing: -.45px; text-align: center; }
 .calendar-toolbar > .icon-button { min-width: 34px; width: 34px; }
 .calendar-toolbar .icon { width: 16px; }
 .month-today { margin-left: auto; padding-right: 0; font-size: 12px; }
@@ -106,7 +105,7 @@ h2 { font-size: 16px; font-weight: 400; }
 dialog { width: 480px; max-width: calc(100% - 28px); max-height: calc(100dvh - 36px); border: 1px solid var(--rule); border-radius: 3px; padding: 0; color: var(--ink); background: var(--paper); box-shadow: 0 16px 70px #422e2325; overflow-y: auto; overscroll-behavior: contain; }
 dialog::backdrop { background: #3b2b2360; }
 .dialog-header { padding: 28px 27px 24px; position: relative; }
-.dialog-header h2 { font-family: var(--serif); font-size: 27px; letter-spacing: -.5px; padding-right: 28px; }
+.dialog-header h2 { font-family: var(--sans); font-size: 27px; letter-spacing: -.5px; padding-right: 28px; }
 .dialog-header p { font-size: 14px; line-height: 1.75; color: var(--muted); margin-top: 16px; overflow-wrap: anywhere; }
 .dialog-close { position: absolute; top: 15px; right: 13px; }
 .dialog-close .icon { width: 19px; height: 19px; }
@@ -226,7 +225,7 @@ legend { font-size: 14px; margin-bottom: 11px; }
 .done-setting input { width: 19px; height: 19px; accent-color: var(--accent); }
 .habit-history { padding-bottom: 25px; }
 .history-month { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: -7px -9px 16px; }
-.history-month h3 { font-family: var(--serif); font-size: 19px; font-weight: 400; }
+.history-month h3 { font-family: var(--sans); font-size: 19px; font-weight: 400; }
 .history-month .icon { width: 16px; height: 16px; }
 .number-chart { margin: 0 0 18px; }
 .number-chart figcaption { font-size: 13px; color: var(--muted); line-height: 1.7; margin: 0 0 14px; }
@@ -284,3 +283,52 @@ legend { font-size: 14px; margin-bottom: 11px; }
 }
 
 .history-month h3::first-letter { text-transform: uppercase; }
+/* A single typeface and beige sheets with brown title strips. */
+button, input, select, textarea { font-family: var(--sans); }
+h1 { font-weight: 500; letter-spacing: -.5px; }
+.calendar-toolbar h2, .history-month h3 { font-weight: 500; letter-spacing: -.4px; }
+dialog { background: #f2eadc; border-color: #bda88e; border-radius: 0; }
+.dialog-header { background: var(--accent); color: #fffaf0; padding: 23px 24px; }
+.dialog-header h2 { font-size: 23px; font-weight: 500; letter-spacing: -.4px; padding-right: 36px; overflow-wrap: anywhere; }
+.dialog-header .dialog-close { top: 13px; right: 12px; color: #fffaf0; }
+.dialog-header .dialog-close:hover { background: #ffffff15; }
+.dialog-header p { color: #fffaf0; }
+.detail-header h2 { padding-right: 36px; }
+.detail-tabs { padding: 0; gap: 0; border-color: #cabbab; background: #e9ddcb; }
+.detail-tabs button { flex: 1; min-height: 51px; font-size: 14px; font-weight: 500; color: #594438; border-bottom-width: 3px; }
+.detail-tabs button[aria-pressed="true"] { background: #f2eadc; color: #594438; }
+.detail-content { padding-top: 21px; }
+.editing-content { padding: 0; }
+.editing-content .form-body, .habit-editor .form-body { padding: 20px; }
+.editing-content .dialog-footer { margin: 0; }
+.editor-section, #number-config { border: 1px solid #cdbba6; margin: 0 0 18px; padding: 0; background: #f6efdf; min-width: 0; }
+.section-title { display: block; width: 100%; padding: 10px 14px; margin: 0; background: #79513e; color: #fffaf0; font-size: 14px; font-weight: 500; line-height: 1.4; letter-spacing: .3px; }
+.section-body { padding: 16px 14px; }
+.section-body .field { font-size: 14px; font-weight: 500; margin-bottom: 18px; }
+.section-body .field:last-child { margin-bottom: 0; }
+.section-body .field > span:not(.select-wrap):not(.category-size):not(.sr-only) { color: #715e4c; }
+.section-body .field input, .section-body .field select { background: #faf5ea; border: 0; border-bottom: 1px solid #baa58f; border-radius: 0; min-height: 46px; font-weight: 400; }
+.field-hint { color: #594438; font-size: 14px; line-height: 1.6; margin-top: 12px; }
+.field input[type="date"], .field input[type="time"] { min-width: 0; max-width: 100%; }
+.section-body.day-picker { gap: 5px; }
+.section-body.day-picker label > span { color: #594438; background: #faf5ea; border-color: #cdbba6; font-size: 14px; }
+.section-body.day-picker input:checked + span { background: var(--accent); color: #fffaf0; }
+.section-body.symbol-picker { gap: 8px; }
+.section-body.symbol-picker label { min-width: 40px; min-height: 44px; }
+.section-body.symbol-picker label > span { width: 40px; height: 44px; border-color: #cdbba6; color: #594438; background: #faf5ea; }
+.section-body.symbol-picker input:checked + span { background: var(--accent); color: #fffaf0; border-color: var(--accent); }
+.section-body.symbol-picker .icon { width: 23px; height: 23px; }
+.dialog-footer { border-color: #cdbba6; background: #f2eadc; }
+.history-table th, .history-status, .record-state, .record-goal, .detail-date-field, .number-chart figcaption { color: #594438; }
+.history-table time { font-size: 14px; }
+.record-goal { font-weight: 500; }
+.history-table th, .history-status { font-size: 14px; }
+.habit-detail .empty-state, .habit-record .empty-state { color: #594438; }
+@media (max-width: 480px) {
+  .dialog-header { padding: 22px 20px; }
+  .dialog-header h2 { font-size: 21px; }
+  .editing-content .form-body, .habit-editor .form-body { padding: 16px; }
+  .section-body { padding: 14px 12px; }
+  .section-body.day-picker { gap: 3px; }
+  .section-body.symbol-picker { gap: 7px; }
+}
