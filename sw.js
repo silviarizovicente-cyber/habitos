@@ -1,4 +1,4 @@
-const CACHE = 'a-poquitos-v18';
+const CACHE = 'a-poquitos-v19';
 const FILES = ['./', './index.html', './styles.css', './app.js', './core.mjs', './history.mjs', './editor.mjs', './manifest.webmanifest', './assets/icon.svg', './assets/icon-192.png', './assets/icon-512.png'];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', event => {

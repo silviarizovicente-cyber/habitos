@@ -434,13 +434,13 @@ dialog[open].habit-editor, dialog[open].habit-detail:has(.editing-content) { dis
   .section-body.day-picker { gap: 3px; }
   .section-body.symbol-picker { gap: 7px; }
 }
-:root, .app-shell, dialog, .symbol-menu, .toast {
+:root, .app-shell, .toast {
   background-image: var(--paper-dots);
   background-size: 16px 16px;
 }
 /* Soft planner colours on paper; navigation and calendar stay plain. */
 .topbar, .sidebar, .mobile-nav { background-color: var(--paper); background-image: none; }
-.dialog-header, .dialog-footer, .detail-tabs { background-image: none; }
+dialog, .symbol-menu, .dialog-header, .dialog-footer, .detail-tabs { background-image: none; }
 :root.calendar-mode, .calendar-view,
 :root.calendar-mode dialog, :root.calendar-mode .symbol-menu, :root.calendar-mode .toast { background-image: none; }
 .topbar { border-bottom-color: var(--line); }

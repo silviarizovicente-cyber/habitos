@@ -26,7 +26,7 @@ La vista móvil del PC simula un ancho de 430 px. La app también se adapta a pa
 
 En **Edición → Icono** están **Horas trabajadas** (reloj con un sector marrón relleno, para cantidades de tiempo) e **Inicio del trabajo** (reloj normal, para la hora de entrada). Elegir un símbolo conserva el tipo de registro y el progreso del hábito.
 
-También está disponible **Check**. Cada categoría utiliza un tono suave distinto (salvia, lavanda, azul, rosa, ocre y otros), compartido por sus etiquetas, iconos y controles de edición. Las barras superiores e inferiores son lisas. En **Hábitos**, los puntos quedan sólo detrás de las cuadrículas de iconos, separados de los títulos y líneas de categoría. **Mes** se muestra completamente sin textura, incluidas las ventanas que se abren desde él.
+También está disponible **Check**, un cuadrado relleno con el tick recortado dentro. Cada categoría utiliza un tono suave distinto (salvia, lavanda, azul, rosa, ocre y otros), compartido por sus etiquetas, iconos y controles de edición. Las barras superiores e inferiores son lisas. Todas las ventanas, incluido Historial, Edición, Añadir hábito, Opciones y el selector de símbolos, quedan sin puntos. En **Hábitos**, los puntos quedan sólo detrás de las cuadrículas de iconos, separados de los títulos y líneas de categoría. **Mes** se muestra completamente sin textura, incluidas las ventanas que se abren desde él.
 
 ## Ejercicio
 

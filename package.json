@@ -1,6 +1,6 @@
 {
   "name": "habitos",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "private": true,
   "type": "module",
   "description": "Registro de hábitos por categoría y mes.",
