@@ -1,4 +1,4 @@
-import { COLORS, EXERCISE_TYPES, dateKey, parseDate, habitStart, scheduled, isDone, exerciseType, numberValue, textValue, timeValue, parseTime, parseQuantity, recordExercise, recordNumber, recordText, recordTime, removeCompletion, assertKindChange, progress, monthRows, createCategory, createInitialState, validateState } from './core.mjs';
+import { COLORS, EXERCISE_TYPES, dateKey, parseDate, habitStart, scheduled, isDone, exerciseType, numberValue, textValue, timeValue, parseTime, parseQuantity, recordExercise, recordNumber, recordText, recordTime, removeCompletion, assertKindChange, progress, monthRows, createCategory, updateCategories, createInitialState, validateState } from './core.mjs';
 import { renderHabitHistory } from './history.mjs';
 import { renderHabitForm } from './editor.mjs';
 
@@ -29,6 +29,7 @@ const iconPaths = {
   habits: '<rect x="5" y="3" width="15" height="18" rx="1"/><path d="M9 3v18M3 7h4m-4 5h4m-4 5h4m5-9h5m-5 4h5m-5 4h3"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m4 0v10m5-10v10M3 16h18"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="m5 12 4 4L19 6"/>',
+  trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
   left: '<path d="m15 6-6 6 6 6"/>', right: '<path d="m9 6 6 6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>', edit: '<path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-4L4 15v5Z"/>',
@@ -103,11 +104,11 @@ function renderToday() {
   return `<section class="daily-habits"><div class="habit-grid" aria-label="Hábitos de hoy">${habits.length ? habits.map(h => habitTile(h, 'today', today)).join('') : '<p class="empty-state">Sin hábitos.</p>'}</div></section>${renderDailyProgress()}`;
 }
 function renderHabits() {
-  return `<div class="manage-list">${state.groups.map((group, index) => {
+  return `<div class="manage-list">${state.groups.map(group => {
     const habits = state.habits.filter(h => h.group === group.id);
     if (!habits.length) return '';
     const closed = collapsed.has(group.id);
-    return `<section class="habit-group" style="--category-color:${categoryTones[index % categoryTones.length]}"><button class="group-heading" data-action="collapse" data-id="${esc(group.id)}" aria-expanded="${!closed}"><span>${esc(group.name)}</span><span class="group-count">${habits.length}</span>${icon('down', closed ? 'rotated' : '')}</button><div class="habit-grid" ${closed ? 'hidden' : ''}>${habits.map(h => habitTile(h, 'manage', dateKey())).join('')}</div></section>`;
+    return `<section class="habit-group" style="--category-color:${categoryColor(group.id)}"><button class="group-heading" data-action="collapse" data-id="${esc(group.id)}" aria-expanded="${!closed}"><span>${esc(group.name)}</span><span class="group-count">${habits.length}</span>${icon('down', closed ? 'rotated' : '')}</button><div class="habit-grid" ${closed ? 'hidden' : ''}>${habits.map(h => habitTile(h, 'manage', dateKey())).join('')}</div></section>`;
   }).join('') || '<p class="empty-state">Sin hábitos.</p>'}</div>`;
 }
 function recordBadge(habit, key) {
@@ -128,9 +129,8 @@ function habitTile(habit, mode, key) {
   const managing = mode === 'manage';
   const done = !managing && isDone(state, habit.id, key);
   const badge = recordBadge(habit, key), description = recordDescription(habit, key);
-  const categoryIndex = Math.max(0, state.groups.findIndex(g => g.id === habit.group));
   const label = `${habit.name}${description ? ': ' + description : ''}`;
-  return `<button class="habit-tile ${done ? 'checked' : ''} ${badge ? 'has-exercise-type' : ''}" style="--category-color:${categoryTones[categoryIndex % categoryTones.length]}" data-action="${managing ? 'detail' : 'complete'}" data-id="${esc(habit.id)}" ${managing ? '' : `data-date="${key}" aria-pressed="${done}"`} aria-label="${managing ? 'Ver historial de' : habit.kind ? 'Registrar' : done ? 'Desmarcar' : 'Completar'} ${esc(label)}" title="${esc(label)}"><span class="tile-symbol">${icon(habit.icon)}${badge ? `<span class="exercise-initials">${esc(badge)}</span>` : ''}</span></button>`;
+  return `<button class="habit-tile ${done ? 'checked' : ''} ${badge ? 'has-exercise-type' : ''}" style="--category-color:${categoryColor(habit.group)}" data-action="${managing ? 'detail' : 'complete'}" data-id="${esc(habit.id)}" ${managing ? '' : `data-date="${key}" aria-pressed="${done}"`} aria-label="${managing ? 'Ver historial de' : habit.kind ? 'Registrar' : done ? 'Desmarcar' : 'Completar'} ${esc(label)}" title="${esc(label)}"><span class="tile-symbol">${icon(habit.icon)}${badge ? `<span class="exercise-initials">${esc(badge)}</span>` : ''}</span></button>`;
 }
 function renderDailyProgress() {
   const { done, total } = progress(state, dateKey());
@@ -148,7 +148,7 @@ function renderCalendar() {
 }
 function categoryColor(groupId) {
   const index = groupId === '__new__' ? state.groups.length : Math.max(0,state.groups.findIndex(group => group.id === groupId));
-  return categoryTones[index % categoryTones.length];
+  return state.groups[index]?.color || categoryTones[index % categoryTones.length];
 }
 function dialog(content, className = '', groupId) {
   const el = $('#editor'); el.className = className; el.innerHTML = content;
@@ -249,7 +249,21 @@ function toggleComplete(id, key) {
   [...document.querySelectorAll('[data-action="complete"]')].find(el => el.dataset.id === id && el.dataset.date === key)?.focus({ preventScroll: true });
 }
 function showGroups() {
-  dialog(`<form id="groups-form"><div class="dialog-header">${closeButton()}<h2 id="dialog-title">Categorías</h2></div><div class="form-body">${state.groups.map(g => `<label class="field category-edit"><span class="sr-only">Nombre de categoría</span><input name="${esc(g.id)}" aria-label="Nombre de ${esc(g.name)}" value="${esc(g.name)}" maxlength="60" required><span class="category-size">${state.habits.filter(h => h.group === g.id).length}</span></label>`).join('')}<label class="field new-category-label">Nueva categoría<input name="newCategory" maxlength="60"></label><p id="form-error" class="form-error" role="alert"></p></div><div class="dialog-footer"><button type="button" class="text-button" data-action="close">Cancelar</button><button class="primary-button" type="submit">Guardar</button></div></form>`);
+  const paletteNames = ['Verde', 'Lavanda', 'Azul', 'Rosa', 'Arena', 'Terracota', 'Salvia', 'Ciruela'];
+  const palette = (name, selected) => `<fieldset class="category-palette" hidden><legend>Color</legend>${categoryTones.map((color,i) => `<label class="category-swatch" style="--swatch:${color}" title="${paletteNames[i]}"><input type="radio" name="color-${esc(name)}" value="${color}" ${selected === color ? 'checked' : ''} aria-label="${paletteNames[i]}"><span aria-hidden="true">✓</span></label>`).join('')}</fieldset>`;
+  const cards = state.groups.map(g => {
+    const count = state.habits.filter(h => h.group === g.id).length, color = categoryColor(g.id);
+    return `<section class="category-card" data-group="${esc(g.id)}" style="--category-color:${color}"><div class="category-card-main"><button type="button" class="category-color-button" data-action="category-palette" aria-label="Elegir color de ${esc(g.name)}" aria-expanded="false"><span></span></button><label class="category-name"><span class="sr-only">Nombre de ${esc(g.name)}</span><textarea class="category-name-input" aria-label="Nombre de ${esc(g.name)}" rows="2" maxlength="60" required>${esc(g.name)}</textarea><span class="category-count">${count} ${count === 1 ? 'hábito' : 'hábitos'}</span></label><button type="button" class="icon-button category-delete" data-action="category-remove" aria-label="Eliminar ${esc(g.name)}">${icon('trash')}</button></div>${palette(g.id,color)}<div class="category-removal" hidden><p>Se eliminará esta categoría.</p>${count ? `<label class="field">Mover ${count} ${count === 1 ? 'hábito' : 'hábitos'} a<select class="category-destination" aria-label="Mover hábitos de ${esc(g.name)}"><option value="">Elige una categoría</option></select></label>` : '<p>No tiene hábitos.</p>'}<button type="button" class="text-button" data-action="category-undo">Deshacer</button></div></section>`;
+  }).join('');
+  dialog(`<form id="groups-form"><div class="dialog-header">${closeButton()}<h2 id="dialog-title">Categorías</h2><p>Nombre y color para cada grupo.</p></div><div class="form-body">${cards}<section class="category-new"><label class="field">Nueva categoría<input name="newCategory" placeholder="Nombre" maxlength="60"></label><p>Podrás elegir su color después de guardarla.</p></section><p id="form-error" class="form-error" role="alert"></p></div><div class="dialog-footer"><button type="button" class="text-button" data-action="close">Cancelar</button><button class="primary-button" type="submit">Guardar</button></div></form>`, 'categories-dialog');
+}
+function updateCategoryDestinations() {
+  const cards = [...document.querySelectorAll('.category-card')], available = cards.filter(card => card.dataset.removed !== 'true');
+  for (const select of document.querySelectorAll('.category-destination')) {
+    const previous = select.value;
+    select.innerHTML = '<option value="">Elige una categoría</option>' + available.map(card => `<option value="${esc(card.dataset.group)}">${esc(card.querySelector('.category-name-input').value)}</option>`).join('');
+    if (available.some(card => card.dataset.group === previous)) select.value = previous;
+  }
 }
 function showSettings() {
   dialog(`<div class="dialog-header">${closeButton()}<h2 id="dialog-title">Opciones</h2></div><div class="settings-body"><p class="storage-note">Los datos se guardan únicamente en este navegador.</p><button class="settings-option" data-action="groups">${icon('settings')} Categorías</button><button class="settings-option" data-action="export">${icon('download')} Exportar copia</button><label class="settings-option import-option">${icon('upload')} Importar copia<input type="file" id="import-file" accept=".json,application/json" class="sr-only"></label><button class="settings-option" data-action="preview">${icon('phone')} ${document.body.classList.contains('mobile-preview') ? 'Vista de escritorio' : 'Vista móvil'}</button>${installPrompt ? `<button class="settings-option" data-action="install">${icon('plus')} Instalar aplicación</button>` : ''}</div><div class="dialog-footer"><span></span><button class="primary-button" data-action="close">Cerrar</button></div>`);
@@ -280,6 +294,21 @@ document.addEventListener('click', async event => {
   if (action === 'month-today') { calendarDate = parseDate(dateKey()); render(); }
   if (action === 'settings') showSettings();
   if (action === 'groups') showGroups();
+  if (action === 'category-palette') {
+    const palette = button.closest('.category-card').querySelector('.category-palette');
+    palette.hidden = !palette.hidden; button.setAttribute('aria-expanded', String(!palette.hidden));
+  }
+  if (action === 'category-remove' || action === 'category-undo') {
+    const card = button.closest('.category-card'), removed = action === 'category-remove';
+    card.dataset.removed = String(removed);
+    card.querySelector('.category-removal').hidden = !removed;
+    card.querySelector('.category-name-input').disabled = removed;
+    card.querySelector('.category-delete').hidden = removed;
+    card.querySelector('.category-color-button').disabled = removed;
+    card.querySelector('.category-palette').hidden = true;
+    card.querySelector('.category-color-button').setAttribute('aria-expanded','false');
+    updateCategoryDestinations();
+  }
   if (action === 'preview') { document.body.classList.toggle('mobile-preview'); const url = new URL(location.href); document.body.classList.contains('mobile-preview') ? url.searchParams.set('vista','movil') : url.searchParams.delete('vista'); history.replaceState(null,'',url); $('#editor').close(); render(); }
   if (action === 'delete') {
     const habit = state.habits.find(h => h.id === id);
@@ -312,12 +341,12 @@ document.addEventListener('submit', event => {
       finishRecord(); return;
     }
     if (form.id === 'groups-form') {
-      const names = state.groups.map(g => String(data.get(g.id) || '').trim());
-      if (names.some(name => !name || name.length > 60) || new Set(names.map(name => name.toLocaleLowerCase('es'))).size !== names.length) throw new Error('Cada categoría necesita un nombre distinto.');
-      const next = state.groups.map((g,i) => ({...g,name:names[i]}));
+      const cards = [...form.querySelectorAll('.category-card')], moves = [];
+      const next = cards.filter(card => card.dataset.removed !== 'true').map(card => ({id:card.dataset.group,name:card.querySelector('.category-name-input').value.trim(),color:card.querySelector('.category-palette input:checked')?.value || categoryColor(card.dataset.group)}));
+      for (const card of cards.filter(card => card.dataset.removed === 'true')) moves.push({from:card.dataset.group,to:card.querySelector('.category-destination')?.value});
       const name = String(data.get('newCategory') || '').trim();
-      if (name) next.push(createCategory(next,name,crypto.randomUUID()));
-      state.groups = next;
+      if (name) next.push({...createCategory(next,name,crypto.randomUUID()),color:categoryColor('__new__')});
+      state = updateCategories(state,next,moves);
     } else {
       const name = String(data.get('name') || '').trim(), selectedDays = data.getAll('days').map(Number);
       if (!name || !selectedDays.length) throw new Error('Escribe el hábito y elige al menos un día.');
@@ -346,6 +375,7 @@ document.addEventListener('keydown', event => {
   }
 });
 document.addEventListener('change', async event => {
+  if (event.target.matches('.category-palette input')) event.target.closest('.category-card').style.setProperty('--category-color',event.target.value);
   if (event.target.id === 'habit-kind') {
     syncNumberConfig();
     const timed = event.target.value === 'time';

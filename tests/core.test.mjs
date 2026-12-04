@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTime, timeValue, recordTime } from '../core.mjs';
+import { parseTime, timeValue, recordTime, updateCategories } from '../core.mjs';
 import { renderHabitHistory } from '../history.mjs';
 import { COLORS, ICONS, EXERCISE_TYPES, dateKey, parseDate, shiftDay, habitStart, scheduled, isDone, progress, streak, monthCells, monthRows, createCategory, createInitialState, validateState, exerciseType, recordExercise, recordNumber, recordText, numberValue, textValue, parseQuantity, assertKindChange, habitHistory, removeCompletion } from '../core.mjs';
 
@@ -79,6 +79,43 @@ test('las categorías nuevas rechazan nombres vacíos y duplicados sin modificar
   assert.throws(() => createCategory(groups, ' SALUD ', 'otra'), /ya existe/);
   assert.throws(() => createCategory(groups, '  ', 'otra'));
   assert.equal(groups.length, 1);
+});
+test('el color de categoría se conserva al guardar y exportar, sin aceptar estilos arbitrarios', () => {
+  const state = createInitialState('2026-12-01');
+  state.groups[0].color = '#536F86';
+  const restored = validateState(JSON.parse(JSON.stringify(state)));
+  assert.equal(restored.groups[0].color, '#536f86');
+  assert.deepEqual(restored.habits, state.habits);
+  state.groups[0].color = 'url(https://example.com)';
+  assert.throws(() => validateState(state), /color de la categoría/);
+});
+test('eliminar una categoría mueve sus hábitos sin borrar registros ni cambiar los colores de las otras', () => {
+  const state = createInitialState('2026-12-01');
+  state.groups[1].color = '#756584';
+  state.entries['2026-12-02'] = ['agua'];
+  recordExercise(state, 'mover', '2026-12-02', 'gac', '2026-12-04');
+  const next = updateCategories(state, state.groups.slice(1), [{from:'salud',to:'mente'}]);
+  assert.equal(next.groups.length, 2);
+  assert.equal(next.groups[0].color, '#756584');
+  assert.equal(next.habits.find(h => h.id === 'agua').group, 'mente');
+  assert.deepEqual(next.entries, state.entries);
+  assert.deepEqual(next.exerciseLogs, state.exerciseLogs);
+  assert.equal(next.habits.length, state.habits.length);
+  assert.equal(state.habits[0].group, 'salud');
+});
+test('no se puede eliminar una categoría con hábitos sin un destino válido ni repetir nombres', () => {
+  const state = createInitialState('2026-12-01');
+  assert.throws(() => updateCategories(state, state.groups.slice(1)), /dónde mover/);
+  assert.throws(() => updateCategories(state, state.groups.slice(1), [{from:'salud',to:'salud'}]), /dónde mover/);
+  assert.throws(() => updateCategories(state, state.groups.map(g => ({...g,name:'Iguales'}))), /nombre distinto/);
+  assert.equal(state.groups.length, 3);
+});
+test('se puede eliminar una categoría vacía sin mover hábitos', () => {
+  const state = createInitialState('2026-12-01');
+  state.groups.push({id:'vacía',name:'Vacía',color:'#536f86'});
+  const next = updateCategories(state, state.groups.filter(g => g.id !== 'vacía'));
+  assert.deepEqual(next.habits, state.habits);
+  assert.equal(next.groups.length, 3);
 });
 test('el cambio de paleta conserva hábitos, categorías y progreso de la versión anterior', () => {
   const previous = createInitialState('2026-11-01');

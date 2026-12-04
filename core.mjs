@@ -174,6 +174,17 @@ export function createCategory(groups, name, id) {
   if (groups.length >= 100) throw new Error('Puedes crear hasta 100 categorías.');
   return { id, name: trimmed };
 }
+export function updateCategories(state, groups, moves = []) {
+  const names = groups.map(group => group.name.trim().toLocaleLowerCase('es'));
+  if (new Set(names).size !== names.length) throw new Error('Cada categoría necesita un nombre distinto.');
+  const habits = state.habits.map(habit => {
+    if (groups.some(group => group.id === habit.group)) return habit;
+    const destination = moves.find(move => move.from === habit.group)?.to;
+    if (!groups.some(group => group.id === destination)) throw new Error('Elige dónde mover los hábitos de las categorías eliminadas.');
+    return { ...habit, group: destination };
+  });
+  return validateState({ ...state, groups, habits });
+}
 export function createInitialState(today = dateKey()) {
   return {
     version: 4,
@@ -200,7 +211,8 @@ export function validateState(value, today = dateKey()) {
   const groups = value.groups.map(g => {
     if (!g || typeof g.id !== 'string' || !g.id.length || ids.has(g.id) || typeof g.name !== 'string' || !g.name.trim() || g.name.length > 60) throw new Error('Hay un grupo no válido.');
     ids.add(g.id);
-    return { id: g.id, name: g.name.trim() };
+    if (g.color !== undefined && (typeof g.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(g.color))) throw new Error('El color de la categoría no es válido.');
+    return { id: g.id, name: g.name.trim(), ...(g.color !== undefined ? { color: g.color.toLowerCase() } : {}) };
   });
   const habitIds = new Set();
   const habits = value.habits.map(h => {

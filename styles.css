@@ -500,6 +500,46 @@ h1 { font-size: 29px; font-weight: 500; letter-spacing: -.8px; }
 :root.habits-mode, .habits-view, :root.habits-mode .toast { background-image: none; }
 .habits-view .habit-grid { padding: 10px 0 12px; border-radius: 10px; background-image: var(--paper-dots); background-size: 16px 16px; }
 .habits-view .group-heading { margin-bottom: 12px; }
+/* History and editing share the habit's category tone. */
+dialog.habit-detail, dialog.habit-editor { --accent: var(--category-color); background-color: color-mix(in srgb,var(--category-color) 6%,var(--paper)); border-color: color-mix(in srgb,var(--category-color) 30%,var(--paper)); }
+.habit-detail .identity-header, .habit-editor .identity-header { background-color: var(--category-color); }
+.habit-detail .detail-tabs, .habit-editor .detail-tabs { background-color: color-mix(in srgb,var(--category-color) 14%,var(--paper)); border-bottom-color: color-mix(in srgb,var(--category-color) 20%,var(--paper)); }
+.habit-detail .detail-tabs button, .habit-editor .detail-tabs button { color: var(--ink); }
+.habit-detail .detail-tabs button[aria-pressed="true"], .habit-editor .detail-tabs button[aria-pressed="true"] { background-color: color-mix(in srgb,var(--category-color) 6%,var(--paper)); color: var(--category-color); }
+.habit-detail .dialog-footer, .habit-editor .dialog-footer { background-color: color-mix(in srgb,var(--category-color) 6%,var(--paper)); }
+.habit-detail .chart-range { fill: color-mix(in srgb,var(--category-color) 16%,transparent); }
+.habit-detail .chart-bar { fill: color-mix(in srgb,var(--category-color) 35%,var(--paper)); }
+.habit-detail .chart-bar.achieved { fill: var(--category-color); }
+/* Plain category cards with expandable colour choices and staged removal. */
+dialog.categories-dialog { background: var(--paper); }
+.categories-dialog .dialog-header p { margin-top: 8px; font-size: 13px; }
+.categories-dialog .form-body { padding: 20px; }
+.category-card { margin-bottom: 12px; padding: 12px; border: 1px solid color-mix(in srgb,var(--category-color) 25%,var(--paper)); border-radius: 14px; background: color-mix(in srgb,var(--category-color) 8%,var(--paper)); }
+.category-card-main { display: flex; align-items: center; gap: 10px; }
+.category-color-button { flex: 0 0 42px; width: 42px; height: 46px; display: grid; place-items: center; border-radius: 10px; background: var(--paper); }
+.category-color-button span { display: block; width: 27px; height: 27px; border-radius: 50%; background: var(--category-color); }
+.category-name { flex: 1; min-width: 0; }
+.category-name-input { display: block; width: 100%; min-height: 44px; padding: 2px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 20px; resize: none; field-sizing: content; }
+.category-name-input:focus { border-bottom-color: var(--category-color); outline: none; }
+.category-count { font-size: 12px; color: var(--muted); }
+.category-delete { flex: 0 0 34px; width: 34px; color: var(--muted); }
+.category-palette { display: flex; flex-wrap: wrap; gap: 7px; padding: 14px 0 0; margin: 12px 0 0; border: 0; border-top: 1px solid color-mix(in srgb,var(--category-color) 20%,var(--paper)); }
+.category-palette legend { font-size: 12px; color: var(--muted); padding: 0 5px 0 0; }
+.category-swatch { position: relative; display: grid; place-items: center; width: 36px; height: 36px; cursor: pointer; }
+.category-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.category-swatch span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--swatch); color: transparent; font-size: 17px; }
+.category-swatch input:checked + span { color: white; outline: 1px solid var(--swatch); outline-offset: 3px; }
+.category-swatch input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
+.category-card[data-removed="true"] .category-name-input { text-decoration: line-through; }
+.category-removal { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.category-removal p { margin-bottom: 8px; line-height: 1.5; }
+.category-removal .field { margin: 12px 0 6px; }
+.category-removal select { margin-top: 8px; background: var(--paper); border-radius: 8px; }
+.category-new { margin-top: 20px; padding: 16px; border: 1px dashed var(--rule); border-radius: 14px; }
+.category-new .field { margin-bottom: 8px; }
+.category-new input { border-radius: 8px; }
+.category-new p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.categories-dialog .dialog-footer { position: sticky; bottom: 0; background: var(--paper); padding: 14px 20px; }
 /* Daily registration is a plain, category-coloured card. */
 dialog.habit-record { background-color: color-mix(in srgb,var(--category-color,var(--accent)) 7%,var(--paper)); background-image: none; border-color: color-mix(in srgb,var(--category-color,var(--accent)) 35%,var(--paper)); }
 .habit-record .identity-header { display: flex; align-items: center; gap: 14px; min-height: 88px; padding: 15px 54px 15px 22px; background-color: var(--category-color,var(--accent)); }
