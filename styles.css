@@ -7,6 +7,7 @@
   --line: #e2d7ca;
   --rule: #bfaa94;
   --accent: #79513e;
+  --window-radius: 18px;
   --wash: #f1e9de;
   --sans: Arial, sans-serif;
   font-family: var(--sans);
@@ -287,8 +288,8 @@ legend { font-size: 14px; margin-bottom: 11px; }
 button, input, select, textarea { font-family: var(--sans); }
 h1 { font-weight: 500; letter-spacing: -.5px; }
 .calendar-toolbar h2, .history-month h3 { font-weight: 500; letter-spacing: -.4px; }
-dialog { background: #f2eadc; border-color: #bda88e; border-radius: 0; }
-.dialog-header { background: var(--accent); color: #fffaf0; padding: 23px 24px; }
+dialog { background: #f2eadc; border-color: #bda88e; border-radius: var(--window-radius); overflow-x: hidden; }
+.dialog-header { background: var(--accent); color: #fffaf0; padding: 23px 24px; border-radius: calc(var(--window-radius) - 1px) calc(var(--window-radius) - 1px) 0 0; }
 .dialog-header h2 { font-size: 23px; font-weight: 500; letter-spacing: -.4px; padding-right: 36px; overflow-wrap: anywhere; }
 .dialog-header .dialog-close { top: 13px; right: 12px; color: #fffaf0; }
 .dialog-header .dialog-close:hover { background: #ffffff15; }
@@ -318,7 +319,8 @@ dialog { background: #f2eadc; border-color: #bda88e; border-radius: 0; }
 .section-body.symbol-picker label > span { width: 40px; height: 44px; border-color: #cdbba6; color: #594438; background: #faf5ea; }
 .section-body.symbol-picker input:checked + span { background: var(--accent); color: #fffaf0; border-color: var(--accent); }
 .section-body.symbol-picker .icon { width: 23px; height: 23px; }
-.dialog-footer { border-color: #cdbba6; background: #f2eadc; }
+.dialog-footer { border-color: #cdbba6; background: #f2eadc; border-radius: 0 0 calc(var(--window-radius) - 1px) calc(var(--window-radius) - 1px); }
+.toast { border-radius: var(--window-radius); }
 .history-table th, .history-status, .record-state, .record-goal, .detail-date-field, .number-chart figcaption { color: #594438; }
 .history-table time { font-size: 14px; }
 .history-note { margin-top: 10px; padding-top: 8px; border-top: 1px solid #cdbba6; color: var(--ink); }
