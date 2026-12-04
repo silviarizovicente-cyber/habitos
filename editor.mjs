@@ -9,18 +9,18 @@ export function renderHabitForm(state, h, { icon, defaultStart, today = dateKey(
   const kind = h?.kind || 'check', group = h?.group || state.groups[0]?.id || '__new__', symbol = h?.icon || 'leaf';
   return `<form id="habit-form" data-id="${esc(h?.id || '')}"><div class="form-body">
     <div class="habit-sheet">
-      <div class="sheet-heading">
-        <div class="sheet-symbol">
+      <div class="sheet-body">
+        <div class="sheet-identity">
+          <label class="field"><span class="field-label">Nombre</span><input name="name" maxlength="80" value="${esc(h?.name || '')}" placeholder="Nombre" autocomplete="off" required ${h ? '' : 'autofocus'}></label>
+          <div class="field symbol-field"><span class="field-label" id="symbol-field-label">Icono</span><div class="sheet-symbol">
           <input type="hidden" name="icon" value="${esc(symbol)}">
-          <button type="button" class="symbol-trigger" data-action="symbol-menu" aria-label="Elegir símbolo" aria-expanded="false" aria-controls="habit-symbols">${icon(symbol)}</button>
+          <button type="button" class="symbol-trigger" data-action="symbol-menu" aria-label="Elegir icono" aria-expanded="false" aria-controls="habit-symbols">${icon(symbol)}</button>
           <div id="habit-symbols" class="symbol-menu" role="group" aria-label="Símbolos disponibles" hidden>
             <span class="symbol-menu-title">Símbolo</span>
             <div class="symbol-options">${ICONS.map((name,i) => `<button type="button" data-action="choose-symbol" data-icon="${name}" aria-label="${iconNames[i]}" title="${iconNames[i]}" aria-pressed="${symbol === name}">${icon(name)}</button>`).join('')}</div>
           </div>
+          </div></div>
         </div>
-        <label class="sheet-name"><span class="sr-only">Nombre</span><input name="name" maxlength="80" value="${esc(h?.name || '')}" placeholder="Nombre" autocomplete="off" required ${h ? '' : 'autofocus'}></label>
-      </div>
-      <div class="sheet-body">
         <label class="field"><span class="field-label">Tipo de registro</span><span class="select-wrap"><select id="habit-kind" name="kind" aria-label="Tipo de registro">${types.map(([value,label]) => `<option value="${value}" ${kind === value ? 'selected' : ''}>${label}</option>`).join('')}</select>${icon('down')}</span></label>
         <div class="sheet-config" id="number-config" ${kind === 'number' ? '' : 'hidden'}>
           <div class="sheet-columns"><label class="field"><span class="field-label">Cantidad objetivo</span><input name="target" inputmode="decimal" value="${h?.kind === 'number' ? String(h.target).replace('.', ',') : ''}" placeholder="4" ${kind === 'number' ? 'required' : ''}></label>

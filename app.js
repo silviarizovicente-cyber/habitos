@@ -146,6 +146,7 @@ function dialog(content, className = '') {
   if (!el.open) el.showModal();
 }
 const closeButton = () => `<button type="button" class="icon-button dialog-close" data-action="close" aria-label="Cerrar">${icon('close')}</button>`;
+const identityHeader = habit => `<div class="dialog-header identity-header">${closeButton()}<span class="header-symbol" aria-hidden="true">${icon(habit?.icon || 'leaf')}</span><h2 id="dialog-title">${esc(habit?.name || 'Añadir hábito')}</h2></div>`;
 function closeSymbolMenu() {
   if ($('#habit-symbols')) $('#habit-symbols').hidden = true;
   $('.symbol-trigger')?.setAttribute('aria-expanded','false');
@@ -167,7 +168,7 @@ function habitForm(habit) {
 function showHabitEditor(id) {
   if (id) { showDetail(id,detailContext?.id === id ? detailContext.key : dateKey(),'edit',true); return; }
   detailContext = undefined;
-  dialog('<div class="dialog-header">' + closeButton() + '<h2 id="dialog-title">Añadir hábito</h2></div>' + habitForm(), 'habit-editor');
+  dialog(identityHeader() + habitForm(), 'habit-editor');
 }
 function setDetailContext(id,key,tab,reuse) {
   parseDate(key);
@@ -182,7 +183,7 @@ function showDetail(id,key = dateKey(),tab = 'history',reuse = false) {
   if (!habit) return;
   setDetailContext(id,key,tab,reuse);
   const tabs = '<div class="detail-tabs"><button data-action="detail-tab" data-tab="history" aria-pressed="' + (tab === 'history') + '">Historial</button><button data-action="detail-tab" data-tab="edit" aria-pressed="' + (tab === 'edit') + '">Edición</button></div>';
-  dialog('<div class="dialog-header detail-header">' + closeButton() + '<h2 id="dialog-title">' + esc(habit.name) + '</h2></div>' + tabs + '<div class="detail-content ' + (tab === 'edit' ? 'editing-content' : '') + '">' + (tab === 'edit' ? habitForm(habit) : renderHabitHistory(state,habit,detailContext.month)) + '</div>', 'habit-detail');
+  dialog(identityHeader(habit) + tabs + '<div class="detail-content ' + (tab === 'edit' ? 'editing-content' : '') + '">' + (tab === 'edit' ? habitForm(habit) : renderHabitHistory(state,habit,detailContext.month)) + '</div>', 'habit-detail');
 }
 function showRecord(id,key,reuse = false) {
   const habit = state.habits.find(h => h.id === id);

@@ -388,13 +388,34 @@ dialog[open].habit-editor, dialog[open].habit-detail:has(.editing-content) { dis
   .sheet-days .day-picker label > span { width: 22px; height: 22px; font-size: 10px; }
 }
 @media (max-width: 360px) { .symbol-options { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Read-only identity in the window header; editing controls below the tabs. */
+.habit-detail .identity-header, .habit-editor .identity-header { display: flex; align-items: center; gap: 16px; padding: 14px 54px 14px 20px; min-height: 88px; }
+.habit-detail .identity-header h2, .habit-editor .identity-header h2 { min-width: 0; padding: 0; font-size: 23px; font-weight: 600; line-height: 1.25; letter-spacing: -.4px; overflow-wrap: anywhere; }
+.header-symbol { display: grid; place-items: center; flex: 0 0 54px; width: 54px; height: 58px; border-radius: 12px; background: #f0e5d7; color: var(--accent); }
+.header-symbol .icon { width: 28px; height: 28px; }
+.habit-editor .form-body, .editing-content .form-body { padding: 12px 20px 24px; }
+.habit-sheet .sheet-body { border: 0; border-radius: 0; background: transparent; padding: 0; }
+.sheet-identity { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 22px; }
+.sheet-identity .field { min-width: 0; }
+.sheet-identity .symbol-field { margin-bottom: 12px; }
+.symbol-field .sheet-symbol { width: 62px; margin: 5px 0 0 7px; }
+.symbol-field .symbol-trigger { width: 62px; height: 60px; border: 2px solid var(--accent); border-radius: 12px; background: #f0e5d7; }
+.symbol-field .symbol-trigger:focus-visible { outline-color: var(--accent); }
+.symbol-field .symbol-menu { left: auto; right: 0; }
+.sheet-body .sheet-days { margin-top: 20px; }
+.habit-editor .dialog-footer, .editing-content .dialog-footer { border-top: 0; }
+@media (max-width: 480px) {
+  .habit-detail .identity-header, .habit-editor .identity-header { gap: 12px; padding-left: 20px; }
+  .habit-detail .identity-header h2, .habit-editor .identity-header h2 { font-size: 21px; }
+  .habit-editor .form-body, .editing-content .form-body { padding: 12px 20px 24px; }
+  .sheet-identity { gap: 18px; }
+}
 .record-goal { font-weight: 500; }
 .history-table th, .history-status { font-size: 14px; }
 .habit-detail .empty-state, .habit-record .empty-state { color: #594438; }
 @media (max-width: 480px) {
   .dialog-header { padding: 22px 20px; }
   .dialog-header h2 { font-size: 21px; }
-  .editing-content .form-body, .habit-editor .form-body { padding: 16px; }
   .section-body { padding: 14px 12px; }
   .section-body.day-picker { gap: 3px; }
   .section-body.symbol-picker { gap: 7px; }
