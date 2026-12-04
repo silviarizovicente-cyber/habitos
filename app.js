@@ -73,7 +73,9 @@ function render() {
   matrixObserver?.disconnect();
   const titles = { today: 'Hoy', habits: 'Hábitos', calendar: 'Mes' };
   $('#app').classList.toggle('calendar-view', view === 'calendar');
+  $('#app').classList.toggle('habits-view', view === 'habits');
   document.documentElement.classList.toggle('calendar-mode', view === 'calendar');
+  document.documentElement.classList.toggle('habits-mode', view === 'habits');
   $('#app').innerHTML = `
     <aside class="sidebar"><nav class="desktop-nav" aria-label="Principal">${nav()}</nav><button class="new-sidebar" data-action="new">${icon('plus')} Añadir hábito</button><button class="sidebar-settings" data-action="settings">${icon('settings')} Opciones</button></aside>
     <div class="notebook"><header class="topbar"><h1>${titles[view]}</h1><div class="topbar-actions"><button class="preview-toggle icon-button" data-action="preview" aria-label="Cambiar entre vista móvil y escritorio" title="Cambiar vista">${icon('phone')}</button><button class="icon-button" data-action="new" aria-label="Añadir hábito">${icon('plus')}</button><button class="icon-button" data-action="settings" aria-label="Opciones">${icon('more')}</button></div></header>
@@ -91,8 +93,8 @@ function fitMonth() {
   const wrapper = $('.matrix-scroll'), table = $('.habit-matrix');
   if (!wrapper || !table) return;
   const rows = table.tBodies[0].rows.length;
-  // Reserve the horizontal scrollbar and each row's bottom border.
-  const rowSize = Math.max(3, Math.floor(((wrapper.clientHeight - table.tHead.offsetHeight - 12) / rows - 1) * 100) / 100);
+  // Reserve space for the horizontal scrollbar; the calendar has no grid borders.
+  const rowSize = Math.max(3, Math.floor((wrapper.clientHeight - table.tHead.offsetHeight - 16) / rows * 100) / 100);
   wrapper.style.setProperty('--row-size', `${rowSize}px`);
 }
 function renderToday() {
@@ -139,10 +141,14 @@ function renderCalendar() {
   const habits = state.habits, rows = monthRows(calendarDate.getFullYear(), calendarDate.getMonth()), today = dateKey();
   const monthLabel = `${cap(fmt(dateKey(calendarDate), { month: 'long' }))} ${calendarDate.getFullYear()}`;
   return `<div class="calendar-toolbar"><button class="icon-button" data-action="month" data-delta="-1" aria-label="Mes anterior">${icon('left')}</button><h2>${monthLabel}</h2><button class="icon-button" data-action="month" data-delta="1" aria-label="Mes siguiente">${icon('right')}</button><button class="text-button month-today" data-action="month-today">Este mes</button></div>
-    ${habits.length ? `<div class="matrix-scroll" role="region" aria-label="Registro mensual de hábitos" tabindex="0"><table class="habit-matrix" style="--habit-count:${habits.length}"><caption class="sr-only">${monthLabel}. Días en filas y hábitos en columnas.</caption><colgroup><col class="day-column">${habits.map(() => '<col class="habit-column">').join('')}</colgroup><thead><tr><th class="day-heading" scope="col">Día</th>${habits.map(h => `<th scope="col" class="habit-column-heading"><button class="column-detail" data-action="detail" data-id="${esc(h.id)}" aria-label="Ver historial de ${esc(h.name)}" title="${esc(h.name)}">${icon(h.icon)}</button></th>`).join('')}</tr></thead><tbody>${rows.map(key => `<tr class="${key === today ? 'today-row' : ''}"><th scope="row" class="day-number" ${key === today ? 'aria-current="date"' : ''}>${parseDate(key).getDate()}</th>${habits.map(h => {
+    ${habits.length ? `<div class="matrix-scroll" role="region" aria-label="Registro mensual de hábitos" tabindex="0"><table class="habit-matrix" style="--habit-count:${habits.length}"><caption class="sr-only">${monthLabel}. Días en filas y hábitos en columnas.</caption><colgroup><col class="day-column">${habits.map(() => '<col class="habit-column">').join('')}</colgroup><thead><tr><th class="day-heading" scope="col">Día</th>${habits.map(h => `<th scope="col" class="habit-column-heading" style="--category-color:${categoryColor(h.group)}"><button class="column-detail" data-action="detail" data-id="${esc(h.id)}" aria-label="Ver historial de ${esc(h.name)}" title="${esc(h.name)}">${icon(h.icon)}</button></th>`).join('')}</tr></thead><tbody>${rows.map(key => `<tr class="${key === today ? 'today-row' : ''}"><th scope="row" class="day-number" ${key === today ? 'aria-current="date"' : ''}>${parseDate(key).getDate()}</th>${habits.map(h => {
       const active = scheduled(h, key), done = isDone(state, h.id, key), badge = active ? (h.kind === 'time' && timeValue(state,h.id,key) ? (done ? '✓' : '·') : recordBadge(h, key)) : '', description = recordDescription(h, key);
-      return `<td><button class="matrix-toggle ${done && active ? 'checked' : ''} ${!active ? 'unscheduled' : ''} ${badge ? 'has-value' : ''}" data-action="complete" data-id="${esc(h.id)}" data-date="${key}" ${!active || key > today ? 'disabled' : ''} aria-label="${fmt(key, { day: 'numeric', month: 'long' })}, ${esc(h.name)}: ${!active ? 'no programado' : done ? 'completado' : 'pendiente'}${description ? ', ' + esc(description) : ''}" aria-pressed="${active && done}"><span class="matrix-square" aria-hidden="true">${esc(badge)}</span></button></td>`;
+      return `<td style="--category-color:${categoryColor(h.group)}"><button class="matrix-toggle ${done && active ? 'checked' : ''} ${!active ? 'unscheduled' : ''} ${badge ? 'has-value' : ''}" data-action="complete" data-id="${esc(h.id)}" data-date="${key}" ${!active || key > today ? 'disabled' : ''} aria-label="${fmt(key, { day: 'numeric', month: 'long' })}, ${esc(h.name)}: ${!active ? 'no programado' : done ? 'completado' : 'pendiente'}${description ? ', ' + esc(description) : ''}" aria-pressed="${active && done}"><span class="matrix-square" aria-hidden="true">${esc(badge)}</span></button></td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="empty-state">Sin hábitos.</p>'}`;
+}
+function categoryColor(groupId) {
+  const index = groupId === '__new__' ? state.groups.length : Math.max(0,state.groups.findIndex(group => group.id === groupId));
+  return categoryTones[index % categoryTones.length];
 }
 function dialog(content, className = '', groupId) {
   const el = $('#editor'); el.className = className; el.innerHTML = content;
@@ -151,8 +157,7 @@ function dialog(content, className = '', groupId) {
   if (!el.open) el.showModal();
 }
 function setEditorTone(groupId) {
-  const index = groupId === '__new__' ? state.groups.length : Math.max(0,state.groups.findIndex(group => group.id === groupId));
-  $('#editor').style.setProperty('--category-color',categoryTones[index % categoryTones.length]);
+  $('#editor').style.setProperty('--category-color',categoryColor(groupId));
 }
 const closeButton = () => `<button type="button" class="icon-button dialog-close" data-action="close" aria-label="Cerrar">${icon('close')}</button>`;
 const identityHeader = habit => `<div class="dialog-header identity-header">${closeButton()}<span class="header-symbol" aria-hidden="true">${icon(habit?.icon || 'leaf')}</span><h2 id="dialog-title">${esc(habit?.name || 'Añadir hábito')}</h2></div>`;
@@ -209,7 +214,7 @@ function showRecord(id,key,reuse = false) {
   const habit = state.habits.find(h => h.id === id);
   if (!habit || !['today','calendar'].includes(view)) return;
   setDetailContext(id,key,'record',reuse);
-  dialog('<div class="dialog-header">' + closeButton() + '<h2 id="dialog-title">' + esc(habit.name) + '</h2></div><div class="detail-content">' + renderRecord(habit,key) + '</div>', 'habit-record',habit.group);
+  dialog(identityHeader(habit) + '<div class="detail-content">' + renderRecord(habit,key) + '</div>', 'habit-record',habit.group);
 }
 function renderRecord(habit, key) {
   const kind = kindOf(habit), done = isDone(state, habit.id, key);
