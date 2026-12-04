@@ -349,4 +349,22 @@ window.addEventListener('beforeinstallprompt', event => { event.preventDefault()
 window.addEventListener('appinstalled', () => { installPrompt = null; });
 if (!storageError) save();
 render();
+// Recalculate overdue days on local midnight and when returning to the app.
+// Keep any open editing/recording form intact so drafts are not lost.
+let displayedDay = dateKey(), dayRefreshTimer;
+function refreshCurrentDay() {
+  const currentDay = dateKey();
+  if (currentDay !== displayedDay) {
+    displayedDay = currentDay;
+    render();
+    if ($('#editor').open && $('#editor .habit-history') && detailContext?.tab === 'history') showDetail(detailContext.id,detailContext.key,'history',true);
+  }
+  const now = new Date();
+  const nextDay = new Date(now.getFullYear(),now.getMonth(),now.getDate() + 1,0,0,0,100);
+  clearTimeout(dayRefreshTimer);
+  dayRefreshTimer = setTimeout(refreshCurrentDay,nextDay.getTime() - now.getTime());
+}
+window.addEventListener('focus',refreshCurrentDay);
+document.addEventListener('visibilitychange',() => { if (!document.hidden) refreshCurrentDay(); });
+refreshCurrentDay();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

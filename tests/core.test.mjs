@@ -391,7 +391,7 @@ test('el historial muestra las horas guardadas y no ofrece acciones de registro'
   const html = renderHabitHistory(state,state.habits.at(-1),new Date(2026,11,1,12),'2026-12-02');
   assert.match(html,/09:15/);
   assert.match(html,/09:00 o antes/);
-  assert.match(html,/Pendiente/);
+  assert.match(html,/No completado/);
   assert.match(html,/<time datetime="2026-12-01">/);
   assert.doesNotMatch(html,/detail-date|record-form|Registrar/);
 });
@@ -436,4 +436,60 @@ test('editar el símbolo de ejercicio conserva el tipo y los registros guardados
   assert.equal(restored.habits.find(h=>h.id===exercise.id).icon,'neck');
   assert.equal(exerciseType(restored,exercise.id,'2026-12-01').short,'GAC');
   assert.equal(isDone(restored,exercise.id,'2026-12-01'),true);
+});
+
+test('el historial incluye los días sin registrar de todos los tipos, con hoy pendiente y ayer no completado', () => {
+  const types = [undefined,'number','text','time','exercise'];
+  for (const kind of types) {
+    const state = createInitialState('2026-12-01');
+    const habit = {...state.habits[0],id:'historial-diario',...(kind ? {kind} : {}),...(kind==='number' ? {target:0,comparison:'at-most',unit:'horas'} : {}),...(kind==='time' ? {targetTime:'09:00'} : {})};
+    state.habits.push(habit);
+    if (!kind) state.entries['2026-12-02']=[habit.id];
+    if (kind==='number') recordNumber(state,habit.id,'2026-12-02',0,'2026-12-04');
+    if (kind==='text') recordText(state,habit.id,'2026-12-02','Enviar el trabajo',true,'2026-12-04','Pude concentrarme.');
+    if (kind==='time') recordTime(state,habit.id,'2026-12-02','09:00','2026-12-04');
+    if (kind==='exercise') recordExercise(state,habit.id,'2026-12-02','gac','2026-12-04');
+    const before = structuredClone(state);
+    const html = renderHabitHistory(state,habit,new Date(2026,11,1,12),'2026-12-04');
+    assert.equal((html.match(/<time datetime=/g)||[]).length,4,kind||'check');
+    assert.equal((html.match(/>No completado</g)||[]).length,2,kind||'check');
+    assert.equal((html.match(/>Completado</g)||[]).length,1,kind||'check');
+    assert.equal((html.match(/>Pendiente</g)||[]).length,1,kind||'check');
+    assert.doesNotMatch(html,/datetime="2026-12-05"/);
+    assert.deepEqual(state,before);
+  }
+});
+
+test('el cambio de día y año reclasifica lo pendiente sin inventar cantidades ni borrar notas', () => {
+  const state = createInitialState('2026-12-31');
+  const habit = {...state.habits[0],id:'cierre',kind:'text'};
+  state.habits.push(habit);
+  recordText(state,habit.id,'2026-12-31','Terminar el informe',false,'2026-12-31','Faltaron datos.');
+  const month = new Date(2026,11,1,12);
+  const current = renderHabitHistory(state,habit,month,'2026-12-31');
+  const next = renderHabitHistory(state,habit,month,'2027-01-01');
+  assert.match(current,/>Pendiente</);
+  assert.doesNotMatch(current,/>No completado</);
+  assert.match(next,/>No completado</);
+  assert.match(next,/history-note-row/);
+  assert.match(next,/Notas del día/);
+  assert.match(next,/Faltaron datos\./);
+  assert.equal(textValue(state,habit.id,'2026-12-31').note,'Faltaron datos.');
+  const numeric = {...habit,id:'cantidad',kind:'number',target:0,comparison:'at-most',unit:'horas'};
+  state.habits.push(numeric);
+  const numericHtml = renderHabitHistory(state,numeric,month,'2027-01-01');
+  assert.match(numericHtml,/>No completado</);
+  assert.match(numericHtml,/<td class="history-value">—<\/td>/);
+  assert.doesNotMatch(numericHtml,/<rect class="chart-bar/);
+});
+
+test('los días de descanso, anteriores al inicio y futuros no figuran como incumplidos', () => {
+  const state = createInitialState('2026-12-01');
+  const habit = {...state.habits[0],id:'solo-miercoles',kind:'text',start:'2026-12-02',days:[3]};
+  state.habits.push(habit);
+  const html = renderHabitHistory(state,habit,new Date(2026,11,1,12),'2026-12-04');
+  assert.equal((html.match(/<time datetime=/g)||[]).length,1);
+  assert.match(html,/datetime="2026-12-02"/);
+  for (const date of ['2026-12-01','2026-12-03','2026-12-04','2026-12-09']) assert.equal(html.includes('datetime="'+date+'"'),false);
+  assert.match(html,/>No completado</);
 });

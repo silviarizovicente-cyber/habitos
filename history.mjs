@@ -23,11 +23,15 @@ function numberChart(habit, rows, month) {
 
 export function renderHabitHistory(state, habit, month, today = dateKey()) {
   const rows = habitHistory(state,habit.id,month.getFullYear(),month.getMonth(),today);
-  const recorded = habit.kind ? rows.filter(row => row.recorded) : rows;
   const isNumber = habit.kind === 'number', isText = habit.kind === 'text', isTime = habit.kind === 'time', isExercise = habit.kind === 'exercise';
   const hasValue = isNumber || isText || isTime || isExercise;
   const heading = isNumber ? esc(habit.unit) : isText ? 'Entrega' : isTime ? 'Hora' : 'Ejercicio';
-  const value = row => isNumber ? (typeof row.value === 'number' ? number(row.value) : '—') : esc(isText ? row.text || '—' : isTime ? row.time || '—' : row.exercise || '—') + (isText && row.note ? '<div class="history-note"><span>Notas</span><p>' + esc(row.note) + '</p></div>' : '');
-  const entries = recorded.map(row => '<tr><td><time datetime="' + row.date + '">' + esc(date(row.date)) + '</time></td>' + (hasValue ? '<td class="history-value">' + value(row) + '</td>' : '') + '<td><span class="history-status ' + (row.done ? 'done' : '') + '">' + (row.done ? 'Hecho' : 'Pendiente') + '</span></td></tr>').join('');
-  return '<section class="habit-history"><div class="history-month"><button type="button" class="icon-button" data-action="history-month" data-delta="-1" aria-label="Mes anterior del historial">' + arrow('left') + '</button><h3>' + esc(monthName(month)) + '</h3><button type="button" class="icon-button" data-action="history-month" data-delta="1" aria-label="Mes siguiente del historial">' + arrow('right') + '</button></div>' + (isTime ? '<p class="record-goal">Objetivo: ' + esc(habit.targetTime) + ' o antes</p>' : '') + (isNumber ? numberChart(habit,rows,month) : '') + (recorded.length ? '<table class="history-table"><thead><tr><th scope="col">Día</th>' + (hasValue ? '<th scope="col">' + heading + '</th>' : '') + '<th scope="col">Estado</th></tr></thead><tbody>' + entries + '</tbody></table>' : '<p class="empty-state">Sin registros este mes.</p>') + '</section>';
+  const value = row => isNumber ? (typeof row.value === 'number' ? number(row.value) : '—') : esc(isText ? row.text || '—' : isTime ? row.time || '—' : row.exercise || '—');
+  const entries = rows.map(row => {
+    const status = row.done ? 'Completado' : row.date < today ? 'No completado' : 'Pendiente';
+    const hasNote = isText && !!row.note;
+    const entry = '<tr class="history-entry' + (hasNote ? ' with-note' : '') + '"><td><time datetime="' + row.date + '">' + esc(date(row.date)) + '</time></td>' + (hasValue ? '<td class="history-value">' + value(row) + '</td>' : '') + '<td><span class="history-status ' + (row.done ? 'done' : row.date < today ? 'missed' : 'pending') + '">' + status + '</span></td></tr>';
+    return entry + (hasNote ? '<tr class="history-note-row"><td colspan="3"><div class="history-note"><span>Notas del día</span><p>' + esc(row.note) + '</p></div></td></tr>' : '');
+  }).join('');
+  return '<section class="habit-history"><div class="history-month"><button type="button" class="icon-button" data-action="history-month" data-delta="-1" aria-label="Mes anterior del historial">' + arrow('left') + '</button><h3>' + esc(monthName(month)) + '</h3><button type="button" class="icon-button" data-action="history-month" data-delta="1" aria-label="Mes siguiente del historial">' + arrow('right') + '</button></div>' + (isTime ? '<p class="record-goal">Objetivo: ' + esc(habit.targetTime) + ' o antes</p>' : '') + (isNumber ? numberChart(habit,rows,month) : '') + (rows.length ? '<table class="history-table"><thead><tr><th scope="col">Día</th>' + (hasValue ? '<th scope="col">' + heading + '</th>' : '') + '<th scope="col">Estado</th></tr></thead><tbody>' + entries + '</tbody></table>' : '<p class="empty-state">Sin registros este mes.</p>') + '</section>';
 }

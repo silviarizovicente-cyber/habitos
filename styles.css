@@ -326,6 +326,10 @@ dialog { background: #f2eadc; border-color: #bda88e; border-radius: var(--window
 .history-note { margin-top: 10px; padding-top: 8px; border-top: 1px solid #cdbba6; color: var(--ink); }
 .history-note > span { display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
 .history-note p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; }
+.history-table tr.with-note td { border-bottom: 0; padding-bottom: 6px; }
+.history-table .history-note-row td { width: auto; padding: 0 0 14px; white-space: normal; }
+.history-note-row .history-note { margin: 0; padding: 8px 10px; border: 0; border-left: 2px solid #cdbba6; border-radius: 4px; background: #f4eddf; }
+.history-status.missed { color: #79513e; }
 /* Compact habit card, matching the notebook editor reference. */
 dialog[open].habit-editor, dialog[open].habit-detail:has(.editing-content) { display: flex; flex-direction: column; min-height: min(660px, calc(100dvh - 36px)); }
 .habit-detail .editing-content { flex: 1; display: flex; flex-direction: column; padding: 0; }
