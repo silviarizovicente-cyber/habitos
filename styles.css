@@ -324,6 +324,68 @@ dialog { background: #f2eadc; border-color: #bda88e; border-radius: 0; }
 .history-note { margin-top: 10px; padding-top: 8px; border-top: 1px solid #cdbba6; color: var(--ink); }
 .history-note > span { display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
 .history-note p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; }
+/* Compact habit card, matching the notebook editor reference. */
+dialog[open].habit-editor, dialog[open].habit-detail:has(.editing-content) { display: flex; flex-direction: column; min-height: min(660px, calc(100dvh - 36px)); }
+.habit-detail .editing-content { flex: 1; display: flex; flex-direction: column; padding: 0; }
+.habit-editor #habit-form, .editing-content #habit-form { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.habit-editor .form-body, .editing-content .form-body { flex: 1; padding: 38px 20px 34px; }
+.habit-sheet { width: 100%; max-width: 430px; margin: 0 auto; }
+.sheet-heading { position: relative; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 8px 14px; border-radius: 16px 16px 0 0; background: var(--accent); color: #fffaf0; }
+.sheet-symbol { position: relative; flex: 0 0 52px; }
+.symbol-trigger { display: grid; place-items: center; width: 52px; height: 54px; padding: 0; border-radius: 12px; border: 1px solid #d5c6b5; background: #f0e5d7; color: var(--accent); }
+.symbol-trigger .icon { width: 26px; height: 26px; }
+.symbol-trigger:hover:not(:disabled) { background: #f8efdf; }
+.symbol-trigger:focus-visible { outline-color: #fffaf0; }
+.sheet-name { min-width: 0; flex: 1; }
+.sheet-name input { width: 100%; min-width: 0; min-height: 50px; border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 5px 0; font-size: 23px; font-weight: 600; letter-spacing: -.5px; background: transparent; color: #fffaf0; }
+.sheet-name input::placeholder { color: #fffaf0; opacity: .8; text-transform: uppercase; }
+.sheet-name input:hover, .sheet-name input:focus { border-bottom-color: #f0e5d780; }
+.sheet-name input:focus-visible { outline: 1px solid #fffaf0; outline-offset: 3px; }
+.sheet-body { border: 4px solid #d7c8b3; border-top: 0; border-radius: 0 0 31px 31px; background: #f3eddf; padding: 13px 10px 24px; }
+.sheet-body .field { font-size: 14px; margin: 0 0 12px; }
+.sheet-body .field > .field-label { display: block; width: fit-content; min-width: 105px; max-width: 100%; padding: 2px 8px; border-radius: 12px; background: #d9cbb9; color: #594438; font-size: 12px; font-weight: 400; line-height: 1.3; }
+.sheet-body .field input, .sheet-body .field select { min-width: 0; width: 100%; min-height: 36px; margin-top: 4px; padding: 8px 10px; border: 0; border-radius: 0; background: #faf6ea; font-size: 16px; color: #594438; }
+.sheet-body .field input:focus, .sheet-body .field select:focus { outline: 1px solid var(--accent); outline-offset: 1px; }
+.sheet-body .field select { padding-right: 27px; }
+.sheet-body .select-wrap > .icon { top: 13px; right: 9px; width: 12px; height: 12px; }
+.sheet-columns { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; }
+.sheet-columns > .field { min-width: 0; }
+.sheet-columns .field-label { min-width: 0; width: 100%; }
+.sheet-body .field input[type="date"] { padding-left: 6px; padding-right: 4px; font-size: 14px; }
+.sheet-body .sheet-config, .sheet-body #number-config { margin: 0 0 16px; padding: 0 0 1px; border: 0; border-bottom: 1px solid #d7c8b3; background: transparent; }
+.sheet-config .field-hint { margin: -7px 0 13px; font-size: 13px; }
+.sheet-days { position: relative; margin: 6px 0 0; padding: 0 0 0 73px; min-width: 0; }
+.sheet-days legend { position: absolute; top: 0; left: 0; width: 64px; margin: 0; padding: 7px 8px; border-radius: 4px; background: #c3ae99; color: #fffaf0; font-size: 12px; line-height: 1.3; }
+.sheet-days .day-picker { gap: 5px; }
+.sheet-days .day-picker label { display: grid; place-items: center; position: relative; min-height: 32px; }
+.sheet-days .day-picker label > span { width: 25px; height: 25px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: #e7dece; color: #8e7c6d; font-size: 11px; }
+.sheet-days .day-picker input:checked + span { background: #cdbba6; color: #594438; border-color: #c3ae99; }
+.sheet-days .day-picker input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.habit-editor .dialog-footer, .editing-content .dialog-footer { margin: 0; flex-shrink: 0; padding: 12px 20px; }
+.habit-editor .form-error, .editing-content .form-error { margin-top: 14px; }
+.symbol-menu { position: absolute; z-index: 20; left: -1px; top: calc(100% + 8px); width: min(292px, calc(100vw - 104px)); padding: 12px; border: 1px solid #bca68f; border-radius: 10px; color: #594438; background: #f2eadc; box-shadow: 0 8px 24px #59443830; }
+.symbol-menu-title { display: block; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
+.symbol-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.symbol-options button { min-width: 0; min-height: 42px; display: grid; place-items: center; padding: 7px; border: 1px solid #d5c6b5; border-radius: 6px; background: #faf6ea; }
+.symbol-options button[aria-pressed="true"] { background: var(--accent); color: #fffaf0; border-color: var(--accent); }
+.symbol-options .icon { width: 23px; height: 23px; }
+@media (max-width: 480px) {
+  .habit-detail:has(.editing-content) .dialog-header, .habit-editor .dialog-header { padding: 17px 20px; }
+  .habit-detail:has(.editing-content) .dialog-header h2, .habit-editor .dialog-header h2 { font-size: 18px; }
+  .habit-detail .detail-tabs button { min-height: 44px; }
+  .habit-editor .form-body, .editing-content .form-body { padding: 35px 12px 30px; }
+  .sheet-heading { min-height: 68px; gap: 10px; padding: 6px 11px; }
+  .sheet-symbol { flex-basis: 48px; }
+  .symbol-trigger { width: 48px; height: 50px; }
+  .sheet-name input { font-size: 21px; }
+  .sheet-body { padding: 12px 8px 24px; }
+  .sheet-columns { gap: 8px; }
+  .sheet-days { padding-left: 59px; }
+  .sheet-days legend { width: 52px; }
+  .sheet-days .day-picker { gap: 3px; }
+  .sheet-days .day-picker label > span { width: 22px; height: 22px; font-size: 10px; }
+}
+@media (max-width: 360px) { .symbol-options { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .record-goal { font-weight: 500; }
 .history-table th, .history-status { font-size: 14px; }
 .habit-detail .empty-state, .habit-record .empty-state { color: #594438; }

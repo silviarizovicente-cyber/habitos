@@ -209,7 +209,7 @@ export function validateState(value, today = dateKey()) {
     if (h.kind === 'number' && (typeof h.target !== 'number' || !Number.isFinite(h.target) || h.target < 0 || !['at-least', 'at-most'].includes(h.comparison) || typeof h.unit !== 'string' || !h.unit.trim() || h.unit.trim().length > 30)) throw new Error('El objetivo numérico no es válido.');
     habitIds.add(h.id);
     const color = COLORS.includes(h.color) ? h.color : COLORS[LEGACY_COLORS.indexOf(h.color)];
-    return { id: h.id, name: h.name.trim(), note: h.note, group: h.group, color, icon: h.kind === 'exercise' ? 'exercise' : h.icon, days: [...new Set(h.days)], created: h.created, ...(h.start !== undefined ? { start: h.start } : {}), ...(h.kind ? { kind: h.kind } : {}), ...(h.kind === 'number' ? { target: h.target, comparison: h.comparison, unit: h.unit.trim() } : {}), ...(h.kind === 'time' ? { targetTime: h.targetTime } : {}) };
+    return { id: h.id, name: h.name.trim(), note: h.note, group: h.group, color, icon: h.icon, days: [...new Set(h.days)], created: h.created, ...(h.start !== undefined ? { start: h.start } : {}), ...(h.kind ? { kind: h.kind } : {}), ...(h.kind === 'number' ? { target: h.target, comparison: h.comparison, unit: h.unit.trim() } : {}), ...(h.kind === 'time' ? { targetTime: h.targetTime } : {}) };
   });
   const entries = {};
   for (const [key, list] of Object.entries(value.entries)) {

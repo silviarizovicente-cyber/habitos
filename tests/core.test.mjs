@@ -426,3 +426,14 @@ test('las notas son opcionales, se validan antes de guardar y se muestran como t
   assert.match(html,/Una pausa\n&lt;script&gt;/);
   assert.doesNotMatch(html,/<script>/);
 });
+
+test('editar el símbolo de ejercicio conserva el tipo y los registros guardados', () => {
+  const state = createInitialState('2026-12-01');
+  const exercise = state.habits.find(h=>h.kind==='exercise');
+  recordExercise(state,exercise.id,'2026-12-01','gac','2026-12-04');
+  exercise.icon = 'neck';
+  const restored = validateState(JSON.parse(JSON.stringify(state)));
+  assert.equal(restored.habits.find(h=>h.id===exercise.id).icon,'neck');
+  assert.equal(exerciseType(restored,exercise.id,'2026-12-01').short,'GAC');
+  assert.equal(isDone(restored,exercise.id,'2026-12-01'),true);
+});

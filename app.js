@@ -146,6 +146,18 @@ function dialog(content, className = '') {
   if (!el.open) el.showModal();
 }
 const closeButton = () => `<button type="button" class="icon-button dialog-close" data-action="close" aria-label="Cerrar">${icon('close')}</button>`;
+function closeSymbolMenu() {
+  if ($('#habit-symbols')) $('#habit-symbols').hidden = true;
+  $('.symbol-trigger')?.setAttribute('aria-expanded','false');
+}
+function chooseSymbol(name) {
+  const option = [...document.querySelectorAll('[data-action="choose-symbol"]')].find(el => el.dataset.icon === name);
+  if (!option) return;
+  $('#habit-form input[name="icon"]').value = name;
+  $('.symbol-trigger').innerHTML = icon(name);
+  document.querySelectorAll('[data-action="choose-symbol"]').forEach(el => el.setAttribute('aria-pressed',String(el === option)));
+  closeSymbolMenu();
+}
 function habitForm(habit) {
   const currentMonthStart = dateKey().slice(0,7) + '-01';
   const shownMonthStart = dateKey(calendarDate).slice(0,7) + '-01';
@@ -217,9 +229,17 @@ function showSettings() {
   dialog(`<div class="dialog-header">${closeButton()}<h2 id="dialog-title">Opciones</h2></div><div class="settings-body"><p class="storage-note">Los datos se guardan únicamente en este navegador.</p><button class="settings-option" data-action="groups">${icon('settings')} Categorías</button><button class="settings-option" data-action="export">${icon('download')} Exportar copia</button><label class="settings-option import-option">${icon('upload')} Importar copia<input type="file" id="import-file" accept=".json,application/json" class="sr-only"></label><button class="settings-option" data-action="preview">${icon('phone')} ${document.body.classList.contains('mobile-preview') ? 'Vista de escritorio' : 'Vista móvil'}</button>${installPrompt ? `<button class="settings-option" data-action="install">${icon('plus')} Instalar aplicación</button>` : ''}</div><div class="dialog-footer"><span></span><button class="primary-button" data-action="close">Cerrar</button></div>`);
 }
 document.addEventListener('click', async event => {
+  if (!event.target.closest('.sheet-symbol')) closeSymbolMenu();
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const { action,id,date,delta } = button.dataset;
+  if (action === 'symbol-menu') {
+    const expanded = button.getAttribute('aria-expanded') === 'true';
+    $('#habit-symbols').hidden = expanded;
+    button.setAttribute('aria-expanded',String(!expanded));
+    if (!expanded) $('#habit-symbols button[aria-pressed="true"]')?.focus();
+  }
+  if (action === 'choose-symbol') { chooseSymbol(button.dataset.icon); $('.symbol-trigger').focus(); }
   if (action === 'view') { view = button.dataset.view; render(); window.scrollTo({ top: 0 }); }
   if (action === 'new') { if (state.habits.length >= 200) toast('Puedes crear hasta 200 hábitos.'); else showHabitEditor(); }
   if (action === 'edit') showHabitEditor(id);
@@ -288,11 +308,16 @@ document.addEventListener('submit', event => {
       const group = newGroup || state.groups.find(g => g.id === choice);
       if (!group) throw new Error('Selecciona una categoría.');
       const categoryIndex = newGroup ? state.groups.length : state.groups.findIndex(g => g.id === group.id);
-      const habit = {id:existing?.id || crypto.randomUUID(),name,note:String(data.get('note') || '').trim(),group:group.id,days:selectedDays,color:existing?.color || COLORS[categoryIndex % COLORS.length],icon:kind === 'exercise' ? 'exercise' : String(data.get('icon')),created:existing?.created || dateKey(),start,...(kind !== 'check' ? {kind} : {}),...numeric,...timed};
+      const habit = {id:existing?.id || crypto.randomUUID(),name,note:String(data.get('note') || '').trim(),group:group.id,days:selectedDays,color:existing?.color || COLORS[categoryIndex % COLORS.length],icon:String(data.get('icon')),created:existing?.created || dateKey(),start,...(kind !== 'check' ? {kind} : {}),...numeric,...timed};
       state = validateState({...state,groups:newGroup ? [...state.groups,newGroup] : state.groups,habits:existing ? state.habits.map(h => h.id === habit.id ? habit : h) : [...state.habits,habit]});
     }
     const saved = save(); $('#editor').close(); render(); if (saved) toast('Guardado.');
   } catch (error) { $('#form-error').textContent = error.message; }
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && $('#habit-symbols') && !$('#habit-symbols').hidden) {
+    event.preventDefault(); closeSymbolMenu(); $('.symbol-trigger').focus();
+  }
 });
 document.addEventListener('change', async event => {
   if (event.target.id === 'habit-kind') {
@@ -303,7 +328,8 @@ document.addEventListener('change', async event => {
     const timed = event.target.value === 'time';
     $('#time-config').hidden = !timed;
     $('#time-config input').required = timed;
-    $('#habit-symbols').hidden = event.target.value === 'exercise';
+    closeSymbolMenu();
+    if (event.target.value === 'exercise') chooseSymbol('exercise');
   }
   if (event.target.id === 'detail-date' && detailContext?.tab === 'record' && event.target.value) { showRecord(detailContext.id,event.target.value,true); }
   if (event.target.id === 'habit-category') { const adding = event.target.value === '__new__'; $('#new-category-field').hidden = !adding; const input = $('#new-category-field input'); input.required = adding; $('#form-error').textContent = ''; if (adding) input.focus(); }
