@@ -515,3 +515,73 @@ test('el historial compacto mantiene objetivo, nota y estado en una sola fila po
   assert.match(completed,/>C<\/abbr>/);
   assert.doesNotMatch(html,/history-note-row|colspan=/);
 });
+
+test('el rango numérico incluye ambos límites y excluye las cantidades que quedan fuera', () => {
+  const state = numericNotebook('range',4);
+  state.habits.at(-1).targetMax=6;
+  for (const [amount,done] of [['3,99',false],['4',true],['5,5',true],['6',true],['6,01',false]]) {
+    recordNumber(state,'horas','2026-11-28',amount,'2026-11-30');
+    assert.equal(isDone(state,'horas','2026-11-28'),done,amount);
+    assert.equal((state.entries['2026-11-28']||[]).filter(id=>id==='horas').length,Number(done));
+  }
+  assert.equal(numberValue(state,'horas','2026-11-28'),6.01);
+  assert.equal(isDone(state,'horas','2026-11-29'),false);
+});
+
+test('los rangos admiten decimales y cero sin confundir un día sin registro con un objetivo completado', () => {
+  const state = numericNotebook('range',1.5);
+  state.habits.at(-1).targetMax=2.75;
+  for (const [amount,done] of [['1,49',false],['1,5',true],['2,75',true],['2,76',false]]) {
+    recordNumber(state,'horas','2026-11-28',amount,'2026-11-30');
+    assert.equal(isDone(state,'horas','2026-11-28'),done);
+  }
+  const zero = numericNotebook('range',0); zero.habits.at(-1).targetMax=0;
+  assert.equal(isDone(zero,'horas','2026-11-28'),false);
+  recordNumber(zero,'horas','2026-11-28',0,'2026-11-30');
+  assert.equal(isDone(zero,'horas','2026-11-28'),true);
+  recordNumber(zero,'horas','2026-11-28',1,'2026-11-30');
+  assert.equal(isDone(zero,'horas','2026-11-28'),false);
+});
+
+test('se validan los límites del rango y las copias anteriores conservan sus objetivos', () => {
+  for (const invalid of [undefined,null,'6',NaN,Infinity,-1,3]) {
+    const state = numericNotebook('range',4); state.habits.at(-1).targetMax=invalid;
+    const before = structuredClone(state);
+    assert.throws(()=>validateState(state));
+    assert.deepEqual(state,before);
+  }
+  for (const comparison of ['at-least','at-most']) {
+    const original = numericNotebook(comparison,4);
+    recordNumber(original,'horas','2026-11-28',5,'2026-11-30');
+    const restored = validateState(JSON.parse(JSON.stringify(original)));
+    assert.equal(restored.habits.at(-1).comparison,comparison);
+    assert.equal(restored.habits.at(-1).target,4);
+    assert.equal(restored.habits.at(-1).targetMax,undefined);
+    assert.equal(numberValue(restored,'horas','2026-11-28'),5);
+    assert.equal(isDone(restored,'horas','2026-11-28'),comparison==='at-least');
+  }
+});
+
+test('el rango se exporta, importa y representa en el gráfico sin perder los registros al editarlo', () => {
+  const state = numericNotebook('range',4); state.habits.at(-1).targetMax=6;
+  recordNumber(state,'horas','2026-11-28',5,'2026-11-30');
+  recordNumber(state,'horas','2026-11-29',7,'2026-11-30');
+  const restored = validateState(JSON.parse(JSON.stringify(state)));
+  assert.equal(restored.habits.at(-1).targetMax,6);
+  assert.equal(isDone(restored,'horas','2026-11-28'),true);
+  assert.equal(isDone(restored,'horas','2026-11-29'),false);
+  const html = renderHabitHistory(restored,restored.habits.at(-1),new Date(2026,10,1,12),'2026-11-30');
+  assert.match(html,/Entre 4 y 6 horas/);
+  assert.match(html,/class="chart-range"/);
+  assert.equal((html.match(/<rect class="chart-bar/g)||[]).length,2);
+  restored.habits.at(-1).targetMax=8;
+  const wider = validateState(restored);
+  assert.equal(isDone(wider,'horas','2026-11-29'),true);
+  assert.equal(wider.entries['2026-11-29'].includes('horas'),true);
+  assert.equal(numberValue(wider,'horas','2026-11-29'),7);
+  wider.habits.at(-1).comparison='at-most';
+  const single = validateState(wider);
+  assert.equal(single.habits.at(-1).targetMax,undefined);
+  assert.equal(numberValue(single,'horas','2026-11-29'),7);
+  assert.equal(isDone(single,'horas','2026-11-29'),false);
+});

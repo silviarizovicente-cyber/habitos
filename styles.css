@@ -238,6 +238,9 @@ legend { font-size: 14px; margin-bottom: 11px; }
 .chart-axis { fill: var(--muted); font: 10px var(--sans); }
 .chart-bar { fill: #c5b4a1; }
 .chart-bar.achieved { fill: var(--accent); }
+.chart-range { fill: #79513e20; }
+.number-chart.range-chart figcaption::before { height: 8px; border: 1px dashed var(--accent); background: #79513e20; }
+.quantity-fields.range-enabled .quantity-unit { grid-column: 1 / -1; }
 .history-table { border-collapse: collapse; width: 100%; font-size: 14px; }
 .history-table th { font-size: 12px; color: var(--muted); text-align: left; font-weight: 400; padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .history-table td { vertical-align: top; border-bottom: 1px solid var(--line); padding: 12px 0; line-height: 1.7; }

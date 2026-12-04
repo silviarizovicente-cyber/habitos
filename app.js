@@ -174,6 +174,17 @@ function habitForm(habit) {
   const defaultStart = view === 'calendar' && shownMonthStart < currentMonthStart ? shownMonthStart : currentMonthStart;
   return renderHabitForm(state,habit,{icon,defaultStart});
 }
+function syncNumberConfig() {
+  const numeric = $('#habit-kind').value === 'number';
+  const ranged = $('#number-comparison').value === 'range';
+  $('#number-config').hidden = !numeric;
+  $('#number-config input[name="target"]').required = numeric;
+  $('#number-config input[name="unit"]').required = numeric;
+  $('#range-max-field').hidden = !ranged;
+  $('#number-config input[name="targetMax"]').required = numeric && ranged;
+  $('#number-target-label').textContent = ranged ? 'Mínimo' : 'Cantidad objetivo';
+  $('.quantity-fields').classList.toggle('range-enabled',ranged);
+}
 function showHabitEditor(id) {
   if (id) { showDetail(id,detailContext?.id === id ? detailContext.key : dateKey(),'edit',true); return; }
   detailContext = undefined;
@@ -207,7 +218,7 @@ function renderRecord(habit, key) {
   const hasRecord = state.entries[key]?.includes(habit.id) || typeof amount === 'number' || !!text || !!exercise || time !== undefined;
   let fields = '';
   if (kind === 'time') fields = `<p class="record-goal">Objetivo: ${esc(habit.targetTime)} o antes</p><label class="field">Hora de inicio<input type="time" name="time" value="${esc(time || '')}" required autofocus></label>${time !== undefined ? `<p class="record-state ${done ? 'done' : ''}">${done ? 'A tiempo · completado' : 'Fuera de hora · pendiente'}</p>` : ''}`;
-  else if (kind === 'number') fields = `<p class="record-goal">${habit.comparison === 'at-most' ? 'Como máximo' : 'Al menos'} ${formatNumber(habit.target)} ${esc(habit.unit)}</p><label class="field">Cantidad (${esc(habit.unit)})<input id="daily-value" name="amount" inputmode="decimal" value="${typeof amount === 'number' ? editableNumber(amount) : ''}" placeholder="0" required autofocus></label>${typeof amount === 'number' ? `<p class="record-state ${done ? 'done' : ''}">${done ? 'Objetivo alcanzado' : 'Objetivo pendiente'}</p>` : ''}`;
+  else if (kind === 'number') fields = `<p class="record-goal">${habit.comparison === 'range' ? 'Entre ' + formatNumber(habit.target) + ' y ' + formatNumber(habit.targetMax) : (habit.comparison === 'at-most' ? 'Como máximo ' : 'Al menos ') + formatNumber(habit.target)} ${esc(habit.unit)}</p><label class="field">Cantidad (${esc(habit.unit)})<input id="daily-value" name="amount" inputmode="decimal" value="${typeof amount === 'number' ? editableNumber(amount) : ''}" placeholder="0" required autofocus></label>${typeof amount === 'number' ? `<p class="record-state ${done ? 'done' : ''}">${done ? 'Objetivo alcanzado' : 'Objetivo pendiente'}</p>` : ''}`;
   else if (kind === 'text') fields = `<label class="field">Entrega del día<textarea name="phrase" maxlength="500" rows="3" required autofocus>${esc(text?.text || '')}</textarea></label><label class="done-setting"><input type="checkbox" name="done" ${done ? 'checked' : ''}> Completado</label><label class="field">Notas del día <span>(opcional)</span><textarea name="dailyNote" maxlength="1000" rows="3" placeholder="¿Qué te ayudó o te impidió completarlo?">${esc(text?.note || '')}</textarea></label>`;
   else if (kind === 'exercise') fields = `<fieldset class="exercise-types"><legend class="sr-only">Tipo de ejercicio</legend>${EXERCISE_TYPES.map((option,i) => `<label class="exercise-option"><input class="sr-only" type="radio" name="exerciseType" aria-label="${option.name}" value="${option.id}" ${exercise?.id === option.id ? 'checked' : ''} ${exercise?.id === option.id || (!exercise && i === 0) ? 'autofocus' : ''} required><span class="exercise-option-content"><span>${option.name}</span><span class="exercise-type-code">${option.short}</span></span></label>`).join('')}</fieldset>`;
   else if (kind === 'check') fields = `<label class="done-setting"><input type="checkbox" name="done" ${done ? 'checked' : ''}> Completado</label>`;
@@ -310,9 +321,9 @@ document.addEventListener('submit', event => {
       const existing = state.habits.find(h => h.id === form.dataset.id), kind = String(data.get('kind') || 'check');
       if (!['check','number','text','exercise','time'].includes(kind)) throw new Error('Selecciona un tipo de registro.');
       assertKindChange(state,existing,kind);
-      const numeric = kind === 'number' ? {target:parseQuantity(String(data.get('target') || '')),comparison:String(data.get('comparison')),unit:String(data.get('unit') || '').trim()} : {};
+      const numeric = kind === 'number' ? {target:parseQuantity(String(data.get('target') || '')),comparison:String(data.get('comparison')),unit:String(data.get('unit') || '').trim(),...(data.get('comparison') === 'range' ? {targetMax:parseQuantity(String(data.get('targetMax') || ''))} : {})} : {};
       const timed = kind === 'time' ? {targetTime:parseTime(String(data.get('targetTime') || ''))} : {};
-      if (kind === 'number' && (!numeric.unit || numeric.unit.length > 30 || !['at-least','at-most'].includes(numeric.comparison))) throw new Error('Indica la unidad y la condición del objetivo.');
+      if (kind === 'number' && (!numeric.unit || numeric.unit.length > 30 || !['at-least','at-most','range'].includes(numeric.comparison))) throw new Error('Indica la unidad y la condición del objetivo.');
       const choice = String(data.get('group') || '');
       const newGroup = choice === '__new__' ? createCategory(state.groups,String(data.get('newGroup') || ''),crypto.randomUUID()) : null;
       const group = newGroup || state.groups.find(g => g.id === choice);
@@ -331,16 +342,14 @@ document.addEventListener('keydown', event => {
 });
 document.addEventListener('change', async event => {
   if (event.target.id === 'habit-kind') {
-    const numeric = event.target.value === 'number';
-    $('#number-config').hidden = !numeric;
-    $('#number-config input[name="target"]').required = numeric;
-    $('#number-config input[name="unit"]').required = numeric;
+    syncNumberConfig();
     const timed = event.target.value === 'time';
     $('#time-config').hidden = !timed;
     $('#time-config input').required = timed;
     closeSymbolMenu();
     if (event.target.value === 'exercise') chooseSymbol('exercise');
   }
+  if (event.target.id === 'number-comparison') syncNumberConfig();
   if (event.target.id === 'detail-date' && detailContext?.tab === 'record' && event.target.value) { showRecord(detailContext.id,event.target.value,true); }
   if (event.target.id === 'habit-category') { const adding = event.target.value === '__new__'; setEditorTone(event.target.value); $('#new-category-field').hidden = !adding; const input = $('#new-category-field input'); input.required = adding; $('#form-error').textContent = ''; if (adding) input.focus(); }
   if (event.target.id !== 'import-file') return;

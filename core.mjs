@@ -40,7 +40,10 @@ export function parseTime(value) {
   return value;
 }
 export function meetsTimeTarget(habit, value) { return parseTime(value) <= parseTime(habit.targetTime); }
-export function meetsTarget(habit, value) { return habit.comparison === 'at-most' ? value <= habit.target : value >= habit.target; }
+export function meetsTarget(habit, value) {
+  if (habit.comparison === 'range') return value >= habit.target && value <= habit.targetMax;
+  return habit.comparison === 'at-most' ? value <= habit.target : value >= habit.target;
+}
 export function isDone(state, id, key) {
   const habit = state.habits.find(h => h.id === id);
   const amount = habit?.kind === 'number' ? numberValue(state, id, key) : undefined;
@@ -206,10 +209,14 @@ export function validateState(value, today = dateKey()) {
     if (h.start !== undefined) parseDate(h.start);
     if (h.kind !== undefined && !['exercise', 'number', 'text', 'time'].includes(h.kind)) throw new Error('El tipo de hábito no es válido.');
     if (h.kind === 'time') parseTime(h.targetTime);
-    if (h.kind === 'number' && (typeof h.target !== 'number' || !Number.isFinite(h.target) || h.target < 0 || !['at-least', 'at-most'].includes(h.comparison) || typeof h.unit !== 'string' || !h.unit.trim() || h.unit.trim().length > 30)) throw new Error('El objetivo numérico no es válido.');
+    if (h.kind === 'number' && (typeof h.target !== 'number' || !Number.isFinite(h.target) || h.target < 0 || !['at-least', 'at-most', 'range'].includes(h.comparison) || typeof h.unit !== 'string' || !h.unit.trim() || h.unit.trim().length > 30)) throw new Error('El objetivo numérico no es válido.');
+    if (h.kind === 'number' && h.comparison === 'range') {
+      if (typeof h.targetMax !== 'number' || !Number.isFinite(h.targetMax)) throw new Error('Indica un máximo válido para el rango.');
+      if (h.targetMax < h.target) throw new Error('El máximo debe ser igual o mayor que el mínimo.');
+    }
     habitIds.add(h.id);
     const color = COLORS.includes(h.color) ? h.color : COLORS[LEGACY_COLORS.indexOf(h.color)];
-    return { id: h.id, name: h.name.trim(), note: h.note, group: h.group, color, icon: h.icon, days: [...new Set(h.days)], created: h.created, ...(h.start !== undefined ? { start: h.start } : {}), ...(h.kind ? { kind: h.kind } : {}), ...(h.kind === 'number' ? { target: h.target, comparison: h.comparison, unit: h.unit.trim() } : {}), ...(h.kind === 'time' ? { targetTime: h.targetTime } : {}) };
+    return { id: h.id, name: h.name.trim(), note: h.note, group: h.group, color, icon: h.icon, days: [...new Set(h.days)], created: h.created, ...(h.start !== undefined ? { start: h.start } : {}), ...(h.kind ? { kind: h.kind } : {}), ...(h.kind === 'number' ? { target: h.target, comparison: h.comparison, unit: h.unit.trim(), ...(h.comparison === 'range' ? { targetMax: h.targetMax } : {}) } : {}), ...(h.kind === 'time' ? { targetTime: h.targetTime } : {}) };
   });
   const entries = {};
   for (const [key, list] of Object.entries(value.entries)) {

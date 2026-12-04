@@ -9,12 +9,17 @@ const arrow = direction => `<svg class="icon" viewBox="0 0 24 24" fill="none" st
 function numberChart(habit, rows, month) {
   const dates = monthRows(month.getFullYear(), month.getMonth());
   const values = rows.filter(row => typeof row.value === 'number');
-  const max = Math.max(1, habit.target, ...values.map(row => row.value));
+  const ranged = habit.comparison === 'range';
+  const upper = ranged ? habit.targetMax : habit.target;
+  const max = Math.max(1, upper, ...values.map(row => row.value));
   const left = 32, top = 14, width = 306, height = 126, base = top + height;
   const step = width / dates.length;
   const goalY = base - habit.target / max * height;
+  const upperY = base - upper / max * height;
+  const goalLabel = (ranged ? 'Entre ' + number(habit.target) + ' y ' + number(upper) : (habit.comparison === 'at-most' ? 'Como máximo ' : 'Al menos ') + number(habit.target)) + ' ' + esc(habit.unit);
+  const targetMark = (ranged ? `<rect class="chart-range" x="${left}" y="${upperY}" width="${width}" height="${goalY - upperY}"/>` : '') + `<path class="chart-goal" d="M${left} ${goalY}H${left + width}${ranged ? `M${left} ${upperY}H${left + width}` : ''}"/>`;
   const ticks = [...new Set([1, 5, 10, 15, 20, 25, dates.length])];
-  return `<figure class="number-chart"><figcaption>${habit.comparison === 'at-most' ? 'Como máximo' : 'Al menos'} ${number(habit.target)} ${esc(habit.unit)}</figcaption><svg viewBox="0 0 350 170" role="img" aria-label="${esc(habit.name)}: cantidades por día en ${esc(monthName(month))}"><desc>Cada barra representa una cantidad registrada. La línea discontinua indica el objetivo. Los días sin registro no tienen barra.</desc><path class="chart-baseline" d="M${left} ${top}V${base}H${left + width}"/><text class="chart-axis" x="25" y="${base + 3}" text-anchor="end">0</text><text class="chart-axis" x="25" y="${top + 3}" text-anchor="end">${esc(new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 }).format(max))}</text><path class="chart-goal" d="M${left} ${goalY}H${left + width}"/>${values.map(row => {
+  return `<figure class="number-chart${ranged ? ' range-chart' : ''}"><figcaption>${goalLabel}</figcaption><svg viewBox="0 0 350 170" role="img" aria-label="${esc(habit.name)}: cantidades por día en ${esc(monthName(month))}"><desc>Cada barra representa una cantidad registrada. ${ranged ? 'La franja sombreada indica el rango objetivo y las líneas sus límites.' : 'La línea discontinua indica el objetivo.'} Los días sin registro no tienen barra.</desc><path class="chart-baseline" d="M${left} ${top}V${base}H${left + width}"/><text class="chart-axis" x="25" y="${base + 3}" text-anchor="end">0</text><text class="chart-axis" x="25" y="${top + 3}" text-anchor="end">${esc(new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 }).format(max))}</text>${targetMark}${values.map(row => {
     const index = dates.indexOf(row.date);
     const barHeight = Math.max(2, row.value / max * height);
     return `<rect class="chart-bar ${row.done ? 'achieved' : ''}" x="${left + index * step + step * .2}" y="${base - barHeight}" width="${step * .6}" height="${barHeight}" rx="1"><title>${esc(date(row.date))}: ${number(row.value)} ${esc(habit.unit)}. ${row.done ? 'Objetivo alcanzado' : 'Objetivo pendiente'}</title></rect>`;
