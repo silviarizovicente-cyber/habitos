@@ -1,7 +1,7 @@
 import { ICONS, dateKey, habitStart } from './core.mjs';
 
 const esc = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-const iconNames = ['Hoja', 'Agua', 'Libro', 'Sol', 'Luna', 'Corazón', 'Paseo', 'Casa', 'Ejercicio', 'Pincel', 'Belleza', 'Paleta de arte', 'Cervicales'];
+const iconNames = ['Hoja', 'Agua', 'Libro', 'Sol', 'Luna', 'Corazón', 'Paseo', 'Casa', 'Ejercicio', 'Pincel', 'Belleza', 'Paleta de arte', 'Cervicales', 'Horas trabajadas', 'Inicio del trabajo'];
 const days = [{ id: 1, short: 'L', name: 'lunes' }, { id: 2, short: 'M', name: 'martes' }, { id: 3, short: 'X', name: 'miércoles' }, { id: 4, short: 'J', name: 'jueves' }, { id: 5, short: 'V', name: 'viernes' }, { id: 6, short: 'S', name: 'sábado' }, { id: 0, short: 'D', name: 'domingo' }];
 const types = [['check','Marcar como hecho'],['number','Cantidad y objetivo'],['text','Texto y completar'],['time','Empezar a una hora'],['exercise','Tipo de ejercicio']];
 

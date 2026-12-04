@@ -24,6 +24,8 @@ La vista móvil del PC simula un ancho de 430 px. La app también se adapta a pa
 - **Mes:** la pestaña y la cabecera se llaman Mes; el mes y año aparecen entre las flechas. La tabla ajusta las filas a la altura disponible para mostrar todos los días sin desplazamiento vertical. Los hábitos aparecen como iconos en columnas, con etiquetas accesibles. Mantiene el mismo marrón para todas las casillas y desplazamiento horizontal cuando hay muchos hábitos. Tocar un icono abre su historial; tocar una casilla marca el hábito simple o abre el registro de esa fecha. Las cantidades pendientes tienen un fondo suave y las completadas se rellenan. Los días futuros y sin hábito programado están deshabilitados.
 - **Menú superior:** exportar el cuaderno a JSON o importar una copia validada con confirmación antes de reemplazar los datos.
 
+En **Edición → Icono** están **Horas trabajadas** (cronómetro, para cantidades de tiempo) e **Inicio del trabajo** (reloj con flecha, para la hora de entrada). Elegir un símbolo conserva el tipo de registro y el progreso del hábito.
+
 ## Ejercicio
 
 En Salud se incluye **Ejercicio**, con un icono de pesas. Al tocarlo en **Hoy** o en una casilla del mes se elige un tipo para ese día:
