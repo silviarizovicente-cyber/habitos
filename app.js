@@ -74,6 +74,7 @@ function render() {
   matrixObserver?.disconnect();
   const titles = { today: 'Hoy', habits: 'Hábitos', calendar: 'Mes' };
   $('#app').classList.toggle('calendar-view', view === 'calendar');
+  $('#app').classList.toggle('today-view', view === 'today');
   $('#app').classList.toggle('habits-view', view === 'habits');
   document.documentElement.classList.toggle('calendar-mode', view === 'calendar');
   document.documentElement.classList.toggle('habits-mode', view === 'habits');
@@ -418,4 +419,4 @@ function refreshCurrentDay() {
 window.addEventListener('focus',refreshCurrentDay);
 document.addEventListener('visibilitychange',() => { if (!document.hidden) refreshCurrentDay(); });
 refreshCurrentDay();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});

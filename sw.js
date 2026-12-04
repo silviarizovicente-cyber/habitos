@@ -1,6 +1,6 @@
-const CACHE = 'a-poquitos-v19';
-const FILES = ['./', './index.html', './styles.css', './app.js', './core.mjs', './history.mjs', './editor.mjs', './manifest.webmanifest', './assets/icon.svg', './assets/icon-192.png', './assets/icon-512.png'];
-self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES))); self.skipWaiting(); });
+const CACHE = 'a-poquitos-v20';
+const FILES = ['./', './index.html', './styles.css', './app.js', './styles.css?v=1.11.2', './app.js?v=1.11.2', './core.mjs', './history.mjs', './editor.mjs', './manifest.webmanifest', './assets/icon.svg', './assets/icon-192.png', './assets/icon-512.png'];
+self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('a-poquitos-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
