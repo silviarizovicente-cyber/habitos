@@ -26,6 +26,8 @@ La vista móvil del PC simula un ancho de 430 px. La app también se adapta a pa
 
 En **Edición → Icono** están **Horas trabajadas** (reloj con un sector marrón relleno, para cantidades de tiempo) e **Inicio del trabajo** (reloj normal, para la hora de entrada). Elegir un símbolo conserva el tipo de registro y el progreso del hábito.
 
+También está disponible **Check**. Cada categoría utiliza un tono suave distinto (salvia, lavanda, azul, rosa, ocre y otros), compartido por sus etiquetas, iconos y controles de edición. Las barras superiores e inferiores son lisas. Los puntos quedan en las zonas de papel; **Mes** se muestra completamente sin textura, incluidas las ventanas que se abren desde él.
+
 ## Ejercicio
 
 En Salud se incluye **Ejercicio**, con un icono de pesas. Al tocarlo en **Hoy** o en una casilla del mes se elige un tipo para ese día:

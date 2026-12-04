@@ -8,7 +8,7 @@ const $ = selector => document.querySelector(selector);
 const esc = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const fmt = (key, options) => new Intl.DateTimeFormat('es-ES', options).format(parseDate(key));
 const cap = text => text.charAt(0).toUpperCase() + text.slice(1);
-const categoryTones = ['#836345', '#9c7163', '#a28c68', '#766555', '#a18270', '#8e7460', '#ad927c', '#786956'];
+const categoryTones = ['#596c48', '#756584', '#536f86', '#8c5c65', '#876b3d', '#8c6048', '#4f736d', '#805973'];
 const iconPaths = {
   leaf: '<path d="M19 4C8 3 3 8 6 15c7 4 14-1 13-11Z"/><path d="m4 21 11-12"/>',
   water: '<path d="M12 3S5 11 5 15a7 7 0 0 0 14 0c0-4-7-12-7-12Z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
@@ -73,6 +73,7 @@ function render() {
   matrixObserver?.disconnect();
   const titles = { today: 'Hoy', habits: 'Hábitos', calendar: 'Mes' };
   $('#app').classList.toggle('calendar-view', view === 'calendar');
+  document.documentElement.classList.toggle('calendar-mode', view === 'calendar');
   $('#app').innerHTML = `
     <aside class="sidebar"><nav class="desktop-nav" aria-label="Principal">${nav()}</nav><button class="new-sidebar" data-action="new">${icon('plus')} Añadir hábito</button><button class="sidebar-settings" data-action="settings">${icon('settings')} Opciones</button></aside>
     <div class="notebook"><header class="topbar"><h1>${titles[view]}</h1><div class="topbar-actions"><button class="preview-toggle icon-button" data-action="preview" aria-label="Cambiar entre vista móvil y escritorio" title="Cambiar vista">${icon('phone')}</button><button class="icon-button" data-action="new" aria-label="Añadir hábito">${icon('plus')}</button><button class="icon-button" data-action="settings" aria-label="Opciones">${icon('more')}</button></div></header>
@@ -143,9 +144,15 @@ function renderCalendar() {
       return `<td><button class="matrix-toggle ${done && active ? 'checked' : ''} ${!active ? 'unscheduled' : ''} ${badge ? 'has-value' : ''}" data-action="complete" data-id="${esc(h.id)}" data-date="${key}" ${!active || key > today ? 'disabled' : ''} aria-label="${fmt(key, { day: 'numeric', month: 'long' })}, ${esc(h.name)}: ${!active ? 'no programado' : done ? 'completado' : 'pendiente'}${description ? ', ' + esc(description) : ''}" aria-pressed="${active && done}"><span class="matrix-square" aria-hidden="true">${esc(badge)}</span></button></td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="empty-state">Sin hábitos.</p>'}`;
 }
-function dialog(content, className = '') {
+function dialog(content, className = '', groupId) {
   const el = $('#editor'); el.className = className; el.innerHTML = content;
+  if (groupId !== undefined) setEditorTone(groupId);
+  else el.style.removeProperty('--category-color');
   if (!el.open) el.showModal();
+}
+function setEditorTone(groupId) {
+  const index = groupId === '__new__' ? state.groups.length : Math.max(0,state.groups.findIndex(group => group.id === groupId));
+  $('#editor').style.setProperty('--category-color',categoryTones[index % categoryTones.length]);
 }
 const closeButton = () => `<button type="button" class="icon-button dialog-close" data-action="close" aria-label="Cerrar">${icon('close')}</button>`;
 const identityHeader = habit => `<div class="dialog-header identity-header">${closeButton()}<span class="header-symbol" aria-hidden="true">${icon(habit?.icon || 'leaf')}</span><h2 id="dialog-title">${esc(habit?.name || 'Añadir hábito')}</h2></div>`;
@@ -170,7 +177,7 @@ function habitForm(habit) {
 function showHabitEditor(id) {
   if (id) { showDetail(id,detailContext?.id === id ? detailContext.key : dateKey(),'edit',true); return; }
   detailContext = undefined;
-  dialog(identityHeader() + habitForm(), 'habit-editor');
+  dialog(identityHeader() + habitForm(), 'habit-editor',state.groups[0]?.id || '__new__');
 }
 function setDetailContext(id,key,tab,reuse) {
   parseDate(key);
@@ -185,13 +192,13 @@ function showDetail(id,key = dateKey(),tab = 'history',reuse = false) {
   if (!habit) return;
   setDetailContext(id,key,tab,reuse);
   const tabs = '<div class="detail-tabs"><button data-action="detail-tab" data-tab="history" aria-pressed="' + (tab === 'history') + '">Historial</button><button data-action="detail-tab" data-tab="edit" aria-pressed="' + (tab === 'edit') + '">Edición</button></div>';
-  dialog(identityHeader(habit) + tabs + '<div class="detail-content ' + (tab === 'edit' ? 'editing-content' : '') + '">' + (tab === 'edit' ? habitForm(habit) : renderHabitHistory(state,habit,detailContext.month)) + '</div>', 'habit-detail');
+  dialog(identityHeader(habit) + tabs + '<div class="detail-content ' + (tab === 'edit' ? 'editing-content' : '') + '">' + (tab === 'edit' ? habitForm(habit) : renderHabitHistory(state,habit,detailContext.month)) + '</div>', 'habit-detail',habit.group);
 }
 function showRecord(id,key,reuse = false) {
   const habit = state.habits.find(h => h.id === id);
   if (!habit || !['today','calendar'].includes(view)) return;
   setDetailContext(id,key,'record',reuse);
-  dialog('<div class="dialog-header">' + closeButton() + '<h2 id="dialog-title">' + esc(habit.name) + '</h2></div><div class="detail-content">' + renderRecord(habit,key) + '</div>', 'habit-record');
+  dialog('<div class="dialog-header">' + closeButton() + '<h2 id="dialog-title">' + esc(habit.name) + '</h2></div><div class="detail-content">' + renderRecord(habit,key) + '</div>', 'habit-record',habit.group);
 }
 function renderRecord(habit, key) {
   const kind = kindOf(habit), done = isDone(state, habit.id, key);
@@ -335,7 +342,7 @@ document.addEventListener('change', async event => {
     if (event.target.value === 'exercise') chooseSymbol('exercise');
   }
   if (event.target.id === 'detail-date' && detailContext?.tab === 'record' && event.target.value) { showRecord(detailContext.id,event.target.value,true); }
-  if (event.target.id === 'habit-category') { const adding = event.target.value === '__new__'; $('#new-category-field').hidden = !adding; const input = $('#new-category-field input'); input.required = adding; $('#form-error').textContent = ''; if (adding) input.focus(); }
+  if (event.target.id === 'habit-category') { const adding = event.target.value === '__new__'; setEditorTone(event.target.value); $('#new-category-field').hidden = !adding; const input = $('#new-category-field input'); input.required = adding; $('#form-error').textContent = ''; if (adding) input.focus(); }
   if (event.target.id !== 'import-file') return;
   const file = event.target.files[0]; if (!file) return;
   try {

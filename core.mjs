@@ -1,6 +1,6 @@
 export const COLORS = ['#654b3e', '#967158', '#ae8069', '#81705f', '#b39879', '#895c50', '#a28c78', '#c2aa90'];
 const LEGACY_COLORS = ['#6b8f71', '#bd795e', '#9291b6', '#d2a74e', '#6b9baf', '#c38197', '#8e9b61', '#9c8272'];
-export const ICONS = ['leaf', 'water', 'book', 'sun', 'moon', 'heart', 'walk', 'home', 'exercise', 'brush', 'beauty', 'art', 'neck', 'work-duration', 'work-start'];
+export const ICONS = ['leaf', 'water', 'book', 'sun', 'moon', 'heart', 'walk', 'home', 'exercise', 'brush', 'beauty', 'art', 'neck', 'work-duration', 'work-start', 'check'];
 export const EXERCISE_TYPES = [
   { id: 'running', name: 'Running', short: 'R' },
   { id: 'gac', name: 'GAC', short: 'GAC' },
