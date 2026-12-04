@@ -321,6 +321,9 @@ dialog { background: #f2eadc; border-color: #bda88e; border-radius: 0; }
 .dialog-footer { border-color: #cdbba6; background: #f2eadc; }
 .history-table th, .history-status, .record-state, .record-goal, .detail-date-field, .number-chart figcaption { color: #594438; }
 .history-table time { font-size: 14px; }
+.history-note { margin-top: 10px; padding-top: 8px; border-top: 1px solid #cdbba6; color: var(--ink); }
+.history-note > span { display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+.history-note p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; }
 .record-goal { font-weight: 500; }
 .history-table th, .history-status { font-size: 14px; }
 .habit-detail .empty-state, .habit-record .empty-state { color: #594438; }

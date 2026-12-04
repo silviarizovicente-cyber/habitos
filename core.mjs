@@ -81,11 +81,12 @@ export function recordNumber(state, id, key, amount, today = dateKey()) {
   putLog(state, 'numberLogs', id, key, value);
   setDone(state, id, key, meetsTarget(habit, value));
 }
-export function recordText(state, id, key, phrase, done = false, today = dateKey()) {
+export function recordText(state, id, key, phrase, done = false, today = dateKey(), note = '') {
   recordableHabit(state, id, key, 'text', today);
   if (typeof phrase !== 'string' || !phrase.trim() || phrase.trim().length > 500) throw new Error('Escribe la entrega del día, con un máximo de 500 caracteres.');
   if (typeof done !== 'boolean') throw new Error('El estado de la entrega no es válido.');
-  putLog(state, 'textLogs', id, key, { text: phrase.trim(), done });
+  if (typeof note !== 'string' || note.trim().length > 1000) throw new Error('La nota del día admite un máximo de 1000 caracteres.');
+  putLog(state, 'textLogs', id, key, { text: phrase.trim(), done, ...(note.trim() ? { note: note.trim() } : {}) });
   setDone(state, id, key, done);
 }
 export function recordTime(state, id, key, time, today = dateKey()) {
@@ -107,7 +108,7 @@ export function habitHistory(state, id, year, month, today = dateKey()) {
     const number = numberValue(state, id, key);
     const text = textValue(state, id, key);
     const time = timeValue(state, id, key);
-    return { date: key, done: isDone(state, id, key), recorded: typeof number === 'number' || !!text || time !== undefined || state.entries[key]?.includes(id) || false, ...(typeof number === 'number' ? { value: number } : {}), ...(text ? { text: text.text } : {}), ...(time !== undefined ? { time } : {}), ...(habit.kind === 'exercise' && exerciseType(state, id, key) ? { exercise: exerciseType(state, id, key).name } : {}) };
+    return { date: key, done: isDone(state, id, key), recorded: typeof number === 'number' || !!text || time !== undefined || state.entries[key]?.includes(id) || false, ...(typeof number === 'number' ? { value: number } : {}), ...(text ? { text: text.text, ...(text.note ? { note: text.note } : {}) } : {}), ...(time !== undefined ? { time } : {}), ...(habit.kind === 'exercise' && exerciseType(state, id, key) ? { exercise: exerciseType(state, id, key).name } : {}) };
   });
 }
 export function exerciseType(state, id, key) {
@@ -248,7 +249,8 @@ export function validateState(value, today = dateKey()) {
           cleaned = parseTime(log);
         } else {
           if (!log || typeof log !== 'object' || typeof log.text !== 'string' || !log.text.trim() || log.text.trim().length > 500 || typeof log.done !== 'boolean') throw new Error('Hay una entrega no válida.');
-          cleaned = { text: log.text.trim(), done: log.done };
+          if (log.note !== undefined && (typeof log.note !== 'string' || log.note.trim().length > 1000)) throw new Error('Hay una nota del día no válida.');
+          cleaned = { text: log.text.trim(), done: log.done, ...(log.note?.trim() ? { note: log.note.trim() } : {}) };
         }
         Object.defineProperty(target[key], id, { value: cleaned, enumerable: true, writable: true, configurable: true });
       }

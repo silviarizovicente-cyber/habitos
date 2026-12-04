@@ -47,7 +47,7 @@ Al crear un hábito, **Tipo de registro** permite elegir:
 
 - **Marcar como hecho:** completado o pendiente.
 - **Cantidad y objetivo:** cantidad diaria con decimales (coma o punto), unidad y objetivo de **Al menos** o **Como máximo**. El límite se incluye: con objetivo de al menos 4 horas, 4 y 4,5 completan el hábito; 3,5 queda pendiente. Un cero guardado se distingue de un día sin registro.
-- **Texto y completar:** una entrega distinta para cada día, que puede guardarse pendiente y marcarse después como completada.
+- **Texto y completar:** una entrega distinta para cada día, que puede guardarse pendiente y marcarse después como completada. **Notas del día** permite escribir qué ayudó a completarla o qué lo impidió, tanto si se hizo como si quedó pendiente. La nota es opcional, admite 1000 caracteres y se guarda por fecha; aparece junto a la entrega en el historial y se incluye en la copia exportada.
 - **Empezar a una hora:** hora objetivo y hora real de inicio, en formato de 24 horas. Empezar antes o exactamente a la hora objetivo completa el hábito; empezar después queda pendiente, conservando la hora registrada. Sin registro no se completa. La comparación corresponde al mismo día, sin cruces de medianoche.
 - **Tipo de ejercicio:** uno de los seis tipos con iniciales.
 

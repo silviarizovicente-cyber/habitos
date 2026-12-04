@@ -395,3 +395,34 @@ test('el historial muestra las horas guardadas y no ofrece acciones de registro'
   assert.match(html,/<time datetime="2026-12-01">/);
   assert.doesNotMatch(html,/detail-date|record-form|Registrar/);
 });
+
+test('las notas diarias se guardan por fecha para entregas completadas y pendientes', () => {
+  const state = createInitialState('2026-12-01');
+  state.habits.push({...state.habits[0],id:'entrega-notas',kind:'text'});
+  recordText(state,'entrega-notas','2026-12-01','Preparar el boceto',false,'2026-12-04','  Me faltó tiempo.  ');
+  recordText(state,'entrega-notas','2026-12-02','Enviar el boceto',true,'2026-12-04','Reservé una hora sin interrupciones.');
+  const restored = validateState(JSON.parse(JSON.stringify(state)));
+  assert.equal(textValue(restored,'entrega-notas','2026-12-01').note,'Me faltó tiempo.');
+  assert.equal(isDone(restored,'entrega-notas','2026-12-01'),false);
+  assert.equal(isDone(restored,'entrega-notas','2026-12-02'),true);
+  assert.deepEqual(habitHistory(restored,'entrega-notas',2026,11,'2026-12-04').filter(r=>r.recorded).map(r=>r.note),['Me faltó tiempo.','Reservé una hora sin interrupciones.']);
+  recordText(restored,'entrega-notas','2026-12-01','Preparar el boceto',true,'2026-12-04','');
+  assert.equal(textValue(restored,'entrega-notas','2026-12-01').note,undefined);
+  assert.equal(textValue(restored,'entrega-notas','2026-12-02').note,'Reservé una hora sin interrupciones.');
+});
+
+test('las notas son opcionales, se validan antes de guardar y se muestran como texto en el historial', () => {
+  const state = createInitialState('2026-12-01');
+  state.habits.push({...state.habits[0],id:'entrega-notas',kind:'text'});
+  recordText(state,'entrega-notas','2026-12-01','Boceto',false,'2026-12-04');
+  const before = structuredClone(state);
+  for (const note of [null, 123, 'x'.repeat(1001)]) assert.throws(()=>recordText(state,'entrega-notas','2026-12-01','Boceto',true,'2026-12-04',note));
+  assert.deepEqual(state,before);
+  const invalid = structuredClone(state); invalid.textLogs['2026-12-01']['entrega-notas'].note={};
+  assert.throws(()=>validateState(invalid));
+  recordText(state,'entrega-notas','2026-12-01','Boceto',true,'2026-12-04','Una pausa\n<script>alert(1)</script>');
+  const html = renderHabitHistory(state,state.habits.at(-1),new Date(2026,11,1,12),'2026-12-04');
+  assert.match(html,/Notas/);
+  assert.match(html,/Una pausa\n&lt;script&gt;/);
+  assert.doesNotMatch(html,/<script>/);
+});
