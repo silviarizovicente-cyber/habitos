@@ -1,6 +1,7 @@
 @charset "UTF-8";
 :root {
   --paper: #fcf9f2;
+  --paper-dots: radial-gradient(circle, #9a7a5a55 .75px, transparent 1px);
   --desk: #dfcfc1;
   --ink: #594438;
   --muted: #8e7c6d;
@@ -240,7 +241,7 @@ legend { font-size: 14px; margin-bottom: 11px; }
 .history-table { border-collapse: collapse; width: 100%; font-size: 14px; }
 .history-table th { font-size: 12px; color: var(--muted); text-align: left; font-weight: 400; padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .history-table td { vertical-align: top; border-bottom: 1px solid var(--line); padding: 12px 0; line-height: 1.7; }
-.history-table td:first-child { width: 73px; white-space: nowrap; }
+.history-table td:first-child { width: 26px; white-space: nowrap; }
 .history-date { font-size: 13px; min-height: 32px; text-align: left; padding: 1px 5px 1px 0; }
 .history-value { padding-right: 12px !important; overflow-wrap: anywhere; }
 .history-status { font-size: 12px; color: var(--muted); }
@@ -323,12 +324,18 @@ dialog { background: #f2eadc; border-color: #bda88e; border-radius: var(--window
 .toast { border-radius: var(--window-radius); }
 .history-table th, .history-status, .record-state, .record-goal, .detail-date-field, .number-chart figcaption { color: #594438; }
 .history-table time { font-size: 14px; }
-.history-note { margin-top: 10px; padding-top: 8px; border-top: 1px solid #cdbba6; color: var(--ink); }
-.history-note > span { display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
-.history-note p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; }
-.history-table tr.with-note td { border-bottom: 0; padding-bottom: 6px; }
-.history-table .history-note-row td { width: auto; padding: 0 0 14px; white-space: normal; }
-.history-note-row .history-note { margin: 0; padding: 8px 10px; border: 0; border-left: 2px solid #cdbba6; border-radius: 4px; background: #f4eddf; }
+.history-table { table-layout: fixed; }
+.history-day-column { width: 26px; }
+.history-state-column { width: 42px; }
+.text-history .history-goal-column { width: 34%; }
+.history-table .history-value, .history-table .history-notes { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 10px !important; }
+.history-table .history-value { padding-right: 8px !important; }
+.history-table th { font-size: 12px; }
+.history-table .history-state { text-align: center; }
+.history-table th.history-state { font-size: 12px; }
+.history-table th:first-child { padding-right: 6px; font-size: 12px; }
+.history-status { display: inline-block; white-space: nowrap; text-decoration: none; font-weight: 500; }
+.history-key { margin: -4px 0 12px; color: var(--ink); font-size: 12px; line-height: 1.7; }
 .history-status.missed { color: #79513e; }
 /* Compact habit card, matching the notebook editor reference. */
 dialog[open].habit-editor, dialog[open].habit-detail:has(.editing-content) { display: flex; flex-direction: column; min-height: min(660px, calc(100dvh - 36px)); }
@@ -423,4 +430,8 @@ dialog[open].habit-editor, dialog[open].habit-detail:has(.editing-content) { dis
   .section-body { padding: 14px 12px; }
   .section-body.day-picker { gap: 3px; }
   .section-body.symbol-picker { gap: 7px; }
+}
+:root, .app-shell, dialog, .dialog-footer, .mobile-nav, .symbol-menu, .toast {
+  background-image: var(--paper-dots);
+  background-size: 16px 16px;
 }

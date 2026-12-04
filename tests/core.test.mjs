@@ -391,8 +391,8 @@ test('el historial muestra las horas guardadas y no ofrece acciones de registro'
   const html = renderHabitHistory(state,state.habits.at(-1),new Date(2026,11,1,12),'2026-12-02');
   assert.match(html,/09:15/);
   assert.match(html,/09:00 o antes/);
-  assert.match(html,/No completado/);
-  assert.match(html,/<time datetime="2026-12-01">/);
+  assert.match(html,/>NC<\/abbr>/);
+  assert.match(html,/<time datetime="2026-12-01"[^>]*>1<\/time>/);
   assert.doesNotMatch(html,/detail-date|record-form|Registrar/);
 });
 
@@ -452,9 +452,9 @@ test('el historial incluye los días sin registrar de todos los tipos, con hoy p
     const before = structuredClone(state);
     const html = renderHabitHistory(state,habit,new Date(2026,11,1,12),'2026-12-04');
     assert.equal((html.match(/<time datetime=/g)||[]).length,4,kind||'check');
-    assert.equal((html.match(/>No completado</g)||[]).length,2,kind||'check');
-    assert.equal((html.match(/>Completado</g)||[]).length,1,kind||'check');
-    assert.equal((html.match(/>Pendiente</g)||[]).length,1,kind||'check');
+    assert.equal((html.match(/>NC<\/abbr>/g)||[]).length,2,kind||'check');
+    assert.equal((html.match(/>C<\/abbr>/g)||[]).length,1,kind||'check');
+    assert.equal((html.match(/>P<\/abbr>/g)||[]).length,1,kind||'check');
     assert.doesNotMatch(html,/datetime="2026-12-05"/);
     assert.deepEqual(state,before);
   }
@@ -468,17 +468,17 @@ test('el cambio de día y año reclasifica lo pendiente sin inventar cantidades 
   const month = new Date(2026,11,1,12);
   const current = renderHabitHistory(state,habit,month,'2026-12-31');
   const next = renderHabitHistory(state,habit,month,'2027-01-01');
-  assert.match(current,/>Pendiente</);
-  assert.doesNotMatch(current,/>No completado</);
-  assert.match(next,/>No completado</);
-  assert.match(next,/history-note-row/);
+  assert.match(current,/>P<\/abbr>/);
+  assert.doesNotMatch(current,/>NC<\/abbr>/);
+  assert.match(next,/>NC<\/abbr>/);
+  assert.match(next,/class="history-notes"/);
   assert.match(next,/Notas del día/);
   assert.match(next,/Faltaron datos\./);
   assert.equal(textValue(state,habit.id,'2026-12-31').note,'Faltaron datos.');
   const numeric = {...habit,id:'cantidad',kind:'number',target:0,comparison:'at-most',unit:'horas'};
   state.habits.push(numeric);
   const numericHtml = renderHabitHistory(state,numeric,month,'2027-01-01');
-  assert.match(numericHtml,/>No completado</);
+  assert.match(numericHtml,/>NC<\/abbr>/);
   assert.match(numericHtml,/<td class="history-value">—<\/td>/);
   assert.doesNotMatch(numericHtml,/<rect class="chart-bar/);
 });
@@ -491,5 +491,27 @@ test('los días de descanso, anteriores al inicio y futuros no figuran como incu
   assert.equal((html.match(/<time datetime=/g)||[]).length,1);
   assert.match(html,/datetime="2026-12-02"/);
   for (const date of ['2026-12-01','2026-12-03','2026-12-04','2026-12-09']) assert.equal(html.includes('datetime="'+date+'"'),false);
-  assert.match(html,/>No completado</);
+  assert.match(html,/>NC<\/abbr>/);
+});
+
+test('el historial compacto mantiene objetivo, nota y estado en una sola fila por día', () => {
+  const state = createInitialState('2026-12-01');
+  const habit = {...state.habits[0],id:'historial-compacto',kind:'text'};
+  state.habits.push(habit);
+  recordText(state,habit.id,'2026-12-03','Hacer el boceto',false,'2026-12-04','Faltó tiempo.');
+  recordText(state,habit.id,'2026-12-04','Enviar el boceto',true,'2026-12-04','Reservé dos horas.');
+  const html = renderHabitHistory(state,habit,new Date(2026,11,1,12),'2026-12-04');
+  const rows = [...html.matchAll(/<tr class="history-entry">([\s\S]*?)<\/tr>/g)].map(match=>match[1]);
+  assert.equal(rows.length,4);
+  for (const row of rows) assert.equal((row.match(/<td[ >]/g)||[]).length,4);
+  const missed = rows.find(row=>row.includes('datetime="2026-12-03"'));
+  assert.match(missed,/>3<\/time>/);
+  assert.match(missed,/Hacer el boceto/);
+  assert.match(missed,/<td class="history-notes">Faltó tiempo\.<\/td>/);
+  assert.match(missed,/>NC<\/abbr>/);
+  const completed = rows.find(row=>row.includes('datetime="2026-12-04"'));
+  assert.match(completed,/Enviar el boceto/);
+  assert.match(completed,/Reservé dos horas\./);
+  assert.match(completed,/>C<\/abbr>/);
+  assert.doesNotMatch(html,/history-note-row|colspan=/);
 });
